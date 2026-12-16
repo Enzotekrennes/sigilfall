@@ -62,7 +62,7 @@
         Id='*'
         Name='sigilfall'
         UpgradeCode='7E482B53-8719-4E45-963C-8E8E1785D515'
-        Manufacturer='Enzo Abel'
+        Manufacturer='Enzo Monnier'
         Language='1033'
         Codepage='1252'
         Version='$(var.Version)'>
@@ -70,7 +70,7 @@
         <Package Id='*'
             Keywords='Installer'
             Description='Terminal roguelike where spells are cast by tracing sigils on the keyboard.'
-            Manufacturer='Enzo Abel'
+            Manufacturer='Enzo Monnier'
             InstallerVersion='450'
             Languages='1033'
             Compressed='yes'
