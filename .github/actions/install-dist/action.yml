@@ -70,7 +70,10 @@ runs:
         mkdir -p "$bin_dir"
         case "$archive" in
           *.zip)
-            unzip -o -q "$work_dir/$archive" dist.exe -d "$work_dir"
+            # The tar of Windows, which reads .zip archives: the tar of Git
+            # Bash does not, and the windows-2022 image no longer has unzip.
+            "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$work_dir/$archive")" \
+              -C "$(cygpath -w "$work_dir")" dist.exe
             dist_bin="$bin_dir/dist.exe"
             cp "$work_dir/dist.exe" "$dist_bin"
             cygpath -w "$bin_dir" >> "$GITHUB_PATH"
