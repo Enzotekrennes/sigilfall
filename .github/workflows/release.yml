@@ -75,6 +75,12 @@ jobs:
           echo "dist ran successfully"
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
+      # Hardening: checks here, before anything is built, that `host` will be
+      # able to rewrite the release notes, and shows them in the log.
+      - name: Check the release notes
+        run: |
+          jq -r ".announcement_github_body" plan-dist-manifest.json > "$RUNNER_TEMP/dist-notes.txt"
+          python3 .github/scripts/release_notes.py < "$RUNNER_TEMP/dist-notes.txt"
       - name: "Upload dist-manifest.json"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -294,7 +300,9 @@ jobs:
         run: |
           # Remove the granular manifests
           rm -f artifacts/*-dist-manifest.json
-      # Hardening: the tag comes through `env:`, not `${{ }}`.
+      # Hardening: the tag comes through `env:`, not `${{ }}`, and
+      # release_notes.py replaces the PowerShell command dist puts in the
+      # notes, which Windows Defender blocks.
       - name: Create GitHub Release
         env:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
@@ -304,7 +312,8 @@ jobs:
           RELEASE_TAG: "${{ needs.plan.outputs.tag }}"
         run: |
           # Write and read notes from a file to avoid quoting breaking things
-          echo "$ANNOUNCEMENT_BODY" > "$RUNNER_TEMP/notes.txt"
+          echo "$ANNOUNCEMENT_BODY" > "$RUNNER_TEMP/dist-notes.txt"
+          python3 .github/scripts/release_notes.py < "$RUNNER_TEMP/dist-notes.txt" > "$RUNNER_TEMP/notes.txt"
 
           # PRERELEASE_FLAG is empty or one word: left unquoted on purpose.
           # shellcheck disable=SC2086

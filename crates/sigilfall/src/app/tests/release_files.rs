@@ -145,7 +145,24 @@ fn the_release_files_agree_on_targets_trigger_installers_and_tool_version() {
     ] {
         assert!(workflow.contains(&format!("\n  {job}")), "{job}");
     }
-    assert!(workflow.contains("gh release create"));
+    // Windows Defender blocks the PowerShell command dist puts in the release
+    // notes: `plan` checks that the script can replace it, and `host` publishes
+    // the notes the script wrote, not those of dist.
+    let rewrite = "python3 .github/scripts/release_notes.py < \"$RUNNER_TEMP/dist-notes.txt\"";
+    assert!(root.join(".github/scripts/release_notes.py").is_file());
+    assert!(
+        section(&workflow, "\n  plan:", "\n  build-local-artifacts:").contains(rewrite),
+        "plan checks the release notes"
+    );
+    let host = section(&workflow, "\n  host:", "\n  announce:");
+    let rewritten = host
+        .find(&format!("{rewrite} > \"$RUNNER_TEMP/notes.txt\""))
+        .expect("host rewrites the release notes");
+    let published = host
+        .find("gh release create")
+        .expect("host creates the release");
+    assert!(rewritten < published, "the notes are rewritten first");
+    assert!(host[published..].contains("--notes-file \"$RUNNER_TEMP/notes.txt\""));
     assert!(
         workflow.contains("artifacts_matrix"),
         "the build matrix comes from `dist plan`"
