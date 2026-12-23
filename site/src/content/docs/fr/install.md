@@ -1,7 +1,12 @@
 ---
 title: Installer
-description: Installer Sigilfall avec les installateurs d'une version, depuis une archive, ou depuis les sources avec cargo.
+description: Jouer à Sigilfall dans le navigateur, ou l'installer avec les installateurs d'une version, depuis une archive, ou depuis les sources avec cargo.
 ---
+
+:::tip[Rien à installer]
+[Jouez dans le navigateur](/sigilfall/web/?lang=fr) : c'est le même jeu, il
+faut juste un clavier. Le reste de cette page sert à jouer dans votre terminal.
+:::
 
 Sigilfall tourne dans un terminal d'au moins 80 × 24 cellules, sous Windows,
 Linux et macOS. Windows Terminal, ou tout terminal dont la police a les
@@ -33,6 +38,17 @@ d'installation, `sigilfall-x86_64-pc-windows-msvc.msi`, sur la
 [page des versions](https://github.com/Enzotekrennes/sigilfall/releases) :
 ouvrez-le pour installer le jeu dans `Program Files\sigilfall` et l'ajouter
 au PATH, sans lancer de script. Désinstallez-le depuis Paramètres, Applications.
+
+## L'alerte Windows
+
+Windows peut afficher une alerte sur ces téléchargements ou les bloquer : les
+programmes ne sont pas signés. Pour l'éviter, il faut un certificat de
+signature, donc faire vérifier l'identité de l'auteur ou le projet, puis le
+temps de se faire une réputation auprès de Microsoft. Je n'ai pas fait ces
+démarches pour un aussi petit projet.
+
+La [version navigateur](/sigilfall/web/?lang=fr) se lance sans rien
+télécharger.
 
 ## Depuis une archive
 

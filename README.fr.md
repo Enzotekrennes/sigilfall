@@ -10,6 +10,12 @@ comme AZERTY : le motif décide du sort, les nouveaux motifs s'apprennent
 sur des glyphes gravés dans le sol du donjon, et un tracé bâclé se dissipe
 ou se retourne contre vous.
 
+[![Jouer dans le navigateur](assets/play-fr.svg)](https://enzotekrennes.github.io/sigilfall/web/?lang=fr)
+
+Rien à installer : la version navigateur est le même jeu, il faut juste un
+clavier. Il peut aussi être [téléchargé](#installation) pour Windows, Linux et
+macOS.
+
 <!-- assets/demo.gif est enregistré à partir de demo.tape par le job `demo`
 du workflow de CI (lancé à la main ou par un tag de version), puis commité
 à la main. -->
@@ -28,6 +34,10 @@ français : il parle la langue de votre système tant que vous n'en choisissez
 pas une dans les options.
 
 ## Installation
+
+Le plus rapide pour essayer le jeu est d'y jouer
+[dans le navigateur](https://enzotekrennes.github.io/sigilfall/web/?lang=fr). Pour y jouer dans votre terminal,
+téléchargez-le.
 
 Sigilfall tourne dans un terminal d'au moins 80 × 24 cellules, sous Windows,
 Linux et macOS. Windows Terminal, ou tout terminal dont la police a les
@@ -52,6 +62,13 @@ powershell -ExecutionPolicy RemoteSigned -File .\sigilfall-installer.ps1
 Sous Windows, les versions après la 0.1.0 proposent aussi un paquet
 d'installation, `sigilfall-x86_64-pc-windows-msvc.msi` : ouvrez-le pour installer
 le jeu dans Program Files et l'ajouter au PATH, sans lancer de script.
+
+**Alerte Windows.** Windows peut afficher une alerte sur ces téléchargements ou les bloquer : les
+programmes ne sont pas signés. Pour l'éviter, il faut un certificat de
+signature, donc faire vérifier l'identité de l'auteur ou le projet, puis le
+temps de se faire une réputation auprès de Microsoft. Je n'ai pas fait ces
+démarches pour un aussi petit projet.
+La [version navigateur](https://enzotekrennes.github.io/sigilfall/web/?lang=fr) se lance sans rien télécharger.
 
 **Depuis les sources**, avec Rust 1.88 ou plus récent :
 

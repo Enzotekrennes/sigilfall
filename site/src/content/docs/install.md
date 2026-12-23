@@ -1,7 +1,12 @@
 ---
 title: Install
-description: Install Sigilfall with the release installers, from a release archive, or from source with cargo.
+description: Play Sigilfall in the browser, or install it with the release installers, from a release archive, or from source with cargo.
 ---
+
+:::tip[Nothing to install]
+[Play in your browser](/sigilfall/web/?lang=en): it is the same game, with a
+keyboard. The rest of this page is for playing in your terminal.
+:::
 
 Sigilfall runs in a terminal of at least 80 × 24 cells, on Windows, Linux and
 macOS. Windows Terminal, or any terminal with a font that has box drawing
@@ -32,6 +37,15 @@ From the release after 0.1.0, Windows also has an installer package,
 [releases page](https://github.com/Enzotekrennes/sigilfall/releases): open it
 to install the game in `Program Files\sigilfall` and add it to the PATH,
 without running a script. Uninstall it from Settings, Apps.
+
+## The Windows warning
+
+Windows may warn about these downloads or block them: the programs are not
+code-signed. Avoiding that takes a signing certificate, for which the author's
+identity or the project has to be verified, and time to build a reputation
+with Microsoft. I have not gone through those steps for a project this small.
+
+The [browser version](/sigilfall/web/?lang=en) runs without any download.
 
 ## From a release archive
 

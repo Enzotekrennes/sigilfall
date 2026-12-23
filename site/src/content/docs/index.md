@@ -8,9 +8,12 @@ head:
 hero:
   tagline: A terminal roguelike where spells are cast by tracing sigils on a 3 × 3 grid with the number keys, on QWERTY and AZERTY keyboards alike.
   actions:
-    - text: Install
-      link: /sigilfall/install/
+    - text: Play in your browser
+      link: /sigilfall/web/?lang=en
       icon: right-arrow
+    - text: Download
+      link: /sigilfall/install/
+      variant: secondary
     - text: How to play
       link: /sigilfall/play/
       variant: minimal
@@ -40,6 +43,7 @@ of your system until you choose one in the options.
 
 ## Where to go next
 
+- [Play in your browser](/sigilfall/web/?lang=en), with nothing to install.
 - [Install](/sigilfall/install/) the game from a release or from source.
 - [How to play](/sigilfall/play/): moving, fighting, tracing sigils, going
   down, saving.

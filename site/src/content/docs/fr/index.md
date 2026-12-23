@@ -8,9 +8,12 @@ head:
 hero:
   tagline: Un roguelike en terminal où l'on lance des sorts en traçant des sigilles sur une grille de 3 × 3 avec les touches des chiffres, sur un clavier QWERTY comme AZERTY.
   actions:
-    - text: Installer
-      link: /sigilfall/fr/install/
+    - text: Jouer dans le navigateur
+      link: /sigilfall/web/?lang=fr
       icon: right-arrow
+    - text: Télécharger
+      link: /sigilfall/fr/install/
+      variant: secondary
     - text: Comment jouer
       link: /sigilfall/fr/play/
       variant: minimal
@@ -41,6 +44,7 @@ système tant que vous n'en choisissez pas une dans les options.
 
 ## Pour aller plus loin
 
+- [Jouer dans le navigateur](/sigilfall/web/?lang=fr), sans rien installer.
 - [Installer](/sigilfall/fr/install/) le jeu depuis une version publiée ou
   depuis les sources.
 - [Comment jouer](/sigilfall/fr/play/) : se déplacer, combattre, tracer des

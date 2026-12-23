@@ -9,6 +9,11 @@ with the number keys, on QWERTY and AZERTY keyboards alike: the pattern
 decides the spell, new patterns are learnt from glyphs carved in the dungeon
 floor, and a sloppy trace fizzles or backfires.
 
+[![Play in your browser](assets/play-en.svg)](https://enzotekrennes.github.io/sigilfall/web/?lang=en)
+
+Nothing to install: the browser version is the same game, with a keyboard.
+It can also be [downloaded](#install) for Windows, Linux and macOS.
+
 <!-- assets/demo.gif is recorded from demo.tape by the `demo` job of the CI
 workflow (run it by hand or push a version tag), then committed by hand. -->
 ![A run of seed 9940: a glyph read, Ember traced and cast, a fight, the stairs down](assets/demo.gif)
@@ -25,6 +30,9 @@ written in English and in French: it speaks the language of your system
 until you choose one in the options.
 
 ## Install
+
+The quickest way to try the game is [in your browser](https://enzotekrennes.github.io/sigilfall/web/?lang=en). To play
+it in your terminal, download it.
 
 Sigilfall runs in a terminal of at least 80 × 24 cells, on Windows, Linux
 and macOS. Windows Terminal, or any terminal with a font that has box
@@ -48,6 +56,12 @@ powershell -ExecutionPolicy RemoteSigned -File .\sigilfall-installer.ps1
 On Windows, releases after 0.1.0 also have an installer package,
 `sigilfall-x86_64-pc-windows-msvc.msi`: open it to install the game in Program
 Files and add it to the PATH, without running a script.
+
+**Windows warning.** Windows may warn about these downloads or block them: the programs are not
+code-signed. Avoiding that takes a signing certificate, for which the author's
+identity or the project has to be verified, and time to build a reputation
+with Microsoft. I have not gone through those steps for a project this small.
+The [browser version](https://enzotekrennes.github.io/sigilfall/web/?lang=en) runs without any download.
 
 **From source**, with Rust 1.88 or later:
 

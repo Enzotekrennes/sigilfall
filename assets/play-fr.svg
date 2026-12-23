@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="276" height="48" viewBox="0 0 276 48" role="img" aria-label="Jouer dans le navigateur">
+  <rect width="276" height="48" rx="8" fill="#e0ac4c"/>
+  <path d="M22 15v18l15-9z" fill="#0d0c14"/>
+  <text x="50" y="30" fill="#0d0c14" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" font-weight="600">Jouer dans le navigateur</text>
+</svg>
