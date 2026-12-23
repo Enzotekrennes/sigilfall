@@ -39,7 +39,7 @@ and macOS. Windows Terminal, or any terminal with a font that has box
 drawing characters, shows it best; `--ascii` covers the others.
 
 **Prebuilt binaries.** Each [release](https://github.com/Enzotekrennes/sigilfall/releases)
-has archives for Windows (x86_64), Linux (x86_64, glibc) and macOS (Intel and
+has archives for Windows (x86_64), Linux (x86_64, glibc 2.39 or later) and macOS (Intel and
 Apple Silicon), and two installers that download the right one:
 
 ```sh

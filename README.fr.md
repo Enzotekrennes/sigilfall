@@ -45,7 +45,7 @@ caractères de dessin de cadres, l'affiche le mieux ; `--ascii` couvre les
 autres.
 
 **Binaires prêts à l'emploi.** Chaque [version](https://github.com/Enzotekrennes/sigilfall/releases)
-propose des archives pour Windows (x86_64), Linux (x86_64, glibc) et macOS
+propose des archives pour Windows (x86_64), Linux (x86_64, glibc 2.39 ou plus récente) et macOS
 (Intel et Apple Silicon), et deux installateurs qui téléchargent la bonne :
 
 ```sh

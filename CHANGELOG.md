@@ -12,7 +12,7 @@ What changes for players in each version. The section of a version opens the not
 
 ### Changed
 
-- The Linux binary is now built on Ubuntu 24.04, so it may need a more recent glibc than 0.1.0 did. On an older distribution, install from source with `cargo install`.
+- The Linux binary now needs glibc 2.39 or later: Ubuntu 24.04, Debian 13, Fedora 40 or newer. On an older distribution, install from source with `cargo install`.
 
 The dungeons, the rules and the save format are the same as in 0.1.0: a seed gives the same dungeon, and a run saved with 0.1.0 can be continued.
 

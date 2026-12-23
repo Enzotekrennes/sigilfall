@@ -54,7 +54,7 @@ Each release also has an archive of the game for each system:
 | System | Archive |
 |---|---|
 | Windows (x86_64) | `sigilfall-x86_64-pc-windows-msvc.zip` |
-| Linux (x86_64, glibc) | `sigilfall-x86_64-unknown-linux-gnu.tar.xz` |
+| Linux (x86_64, glibc 2.39 or later) | `sigilfall-x86_64-unknown-linux-gnu.tar.xz` |
 | macOS (Intel) | `sigilfall-x86_64-apple-darwin.tar.xz` |
 | macOS (Apple Silicon) | `sigilfall-aarch64-apple-darwin.tar.xz` |
 
