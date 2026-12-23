@@ -193,7 +193,7 @@ pub fn saved_run(language: Language, depth: u32, turn: u64, separator: char) -> 
 }
 
 /// The version of the game, as the title screen shows it in its corner:
-/// "v" and the version of this binary, such as "v0.1.0".
+/// "v" and the version of this binary, such as "v0.2.0".
 pub fn version() -> String {
     format!("v{}", env!("CARGO_PKG_VERSION"))
 }

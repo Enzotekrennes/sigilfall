@@ -112,7 +112,7 @@ fn without_a_save_the_title_offers_new_game_seed_daily_options_and_quit() {
         "  Options",
         "  Quit",
         " ↑↓ choose   Enter confirm   q quit",
-        "v0.1.0",
+        "v0.2.0",
     ] {
         assert!(text.contains(needle), "{needle}:\n{text}");
     }
