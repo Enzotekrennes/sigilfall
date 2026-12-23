@@ -21,12 +21,12 @@
 
 use super::*;
 use crate::app::{App, State};
+use crate::key::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crate::message_log::Tone;
 use crate::theme::{ColorMode, GlyphSet, Theme};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::style::{Color, Modifier, Style};
 use sigilfall_core::action::Action;
 use sigilfall_core::combat::PLAYER_MAX_HP;

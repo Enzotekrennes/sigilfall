@@ -28,6 +28,10 @@ targets = [
     "x86_64-pc-windows-msvc",
 ]
 
+# The web version (crates/sigilfall-web) is not in the binary, and its page
+# carries its own notices (site/scripts/build-web.mjs).
+private = { ignore = true }
+
 # Crates used only by tests or build scripts are left out; the two workspace
 # crates (the game itself) stay listed under MIT.
 ignore-dev-dependencies = true

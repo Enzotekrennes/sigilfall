@@ -7,11 +7,11 @@
 //! and read back only what the player reads, share the helpers of
 //! [`player_view`].
 
+use crate::key::{KeyCode, KeyEventKind, KeyModifiers};
 use insta::assert_snapshot;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::{KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::layout::Rect;
 use sigilfall_core::game::PLAYER_START;
 use sigilfall_core::generation::{self, FIRST_DEPTH};

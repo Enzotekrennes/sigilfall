@@ -6,10 +6,10 @@
 use super::player_view::{ctrl_c, files, launch_with_arguments, press};
 use crate::cli::Cli;
 use crate::input::{self, Command};
+use crate::key::{KeyCode, KeyEvent};
 use crate::keyboard::Keyboard;
 use crate::persist::{DATA_DIR_VAR, ScratchFolder};
 use clap::{CommandFactory as _, Parser as _};
-use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use sigilfall_core::action::Action;
 use sigilfall_core::geometry::Direction;
 use std::collections::BTreeSet;

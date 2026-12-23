@@ -618,7 +618,11 @@ pub const ENGLISH: Labels = Labels {
     light_value: "Light",
     option_help: [
         "Unicode draws stone walls and sigils; ASCII suits any font.",
-        "Auto follows the terminal; 16 colours or Monochrome suit plain ones.",
+        if cfg!(feature = "terminal") {
+            "Auto follows the terminal; 16 colours or Monochrome suit plain ones."
+        } else {
+            "Auto shows every colour; 16 colours or Monochrome keep it plain."
+        },
         "Dark ink or light parchment. Light needs true colour.",
         "Every text of the game, in English or in French.",
         "QWERTY moves with WASD; AZERTY with ZQSD, and the top row needs no Shift.",
@@ -765,7 +769,11 @@ pub const FRENCH: Labels = Labels {
     light_value: "Clair",
     option_help: [
         "Unicode dessine pierre et sigilles\u{a0}; ASCII convient à toute police.",
-        "Auto suit le terminal\u{a0}; 16 couleurs ou Monochrome pour les plus simples.",
+        if cfg!(feature = "terminal") {
+            "Auto suit le terminal\u{a0}; 16 couleurs ou Monochrome pour les plus simples."
+        } else {
+            "Auto montre toutes les couleurs\u{a0}; 16 couleurs ou Monochrome en ont moins."
+        },
         "Encre sombre ou parchemin clair. Clair demande les vraies couleurs.",
         "Tous les textes du jeu, en anglais ou en français.",
         "QWERTY\u{a0}: WASD pour bouger\u{a0}; AZERTY\u{a0}: ZQSD, et la rangée du haut sans Maj.",

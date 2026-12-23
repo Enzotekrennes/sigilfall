@@ -6,16 +6,19 @@
 #   yanked, according to the RustSec advisory database;
 # - bans, sources: crates come from crates.io only.
 # The notices those licenses require are gathered in THIRD-PARTY-LICENSES
-# (about.toml) and shipped in every release archive.
+# (about.toml) and shipped in every release archive; those of the web version
+# are gathered in the `licenses.txt` of its page (site/scripts/build-web.mjs).
 
 [graph]
-# The four release targets of dist-workspace.toml: crates used only on other
-# platforms are not shipped, so their licenses do not matter.
+# The four release targets of dist-workspace.toml, and WebAssembly for the
+# version played in the browser: crates used only on other platforms are not
+# shipped, so their licenses do not matter.
 targets = [
     "aarch64-apple-darwin",
     "x86_64-apple-darwin",
     "x86_64-unknown-linux-gnu",
     "x86_64-pc-windows-msvc",
+    "wasm32-unknown-unknown",
 ]
 all-features = false
 

@@ -21,11 +21,11 @@
 
 use super::player_view::{buffer, press, rows, shipped};
 use crate::app::App;
+use crate::key::KeyCode;
 use crate::theme::{ColorMode, GlyphSet, Theme};
 use crate::ui::camera::Camera;
 use crate::ui::game::map_area;
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use sigilfall_core::game::{Game, Status};

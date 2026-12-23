@@ -20,11 +20,11 @@
 use super::*;
 use crate::app::{App, State};
 use crate::casting::Casting;
+use crate::key::{KeyCode, KeyEvent, KeyModifiers};
 use crate::message_log::Tone;
 use crate::theme::{ColorMode, GlyphSet, Theme};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::style::{Color, Modifier, Style};
 use sigilfall_core::action::Action;
 use sigilfall_core::content::{Content, Effect, SigilDef, Targeting};

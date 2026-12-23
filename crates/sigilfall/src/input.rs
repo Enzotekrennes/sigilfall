@@ -33,7 +33,7 @@
 //! that goes down the stairs take other keys there (see [`quit_key`] and
 //! [`descend_keys`]).
 //!
-//! Only key presses count: crossterm also reports key releases on Windows,
+//! Only key presses count: terminals also report key releases on Windows,
 //! and treating them as input would play every key twice. Ctrl+C quits from
 //! every screen, since raw mode turns it into a plain key; the quit key
 //! quits from the game, end and title screens only. Escape never quits: it
@@ -43,7 +43,7 @@
 //! itself; the `app` module submits the resulting actions to
 //! `sigilfall_core`.
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use crate::key::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use sigilfall_core::action::Action;
 use sigilfall_core::geometry::Direction;
 use sigilfall_core::sigil::Node;
@@ -227,7 +227,7 @@ pub enum OptionsCommand {
     Quit,
 }
 
-/// One binding of a keymap: a key, as crossterm reports it once pressed
+/// One binding of a keymap: a key, as `key` names it once pressed
 /// alone or with Shift, and what it does on that screen.
 pub type Binding<C> = (KeyCode, C);
 
@@ -786,7 +786,7 @@ const NODE_NAVIGATION_KEYS: [KeyCode; 9] = [
 
 /// Returns the keys that type the digit `digit` (0 to 9) on `keyboard`:
 /// the digit itself, from the keypad or from the top row (with Shift on
-/// AZERTY, which crossterm reports as the digit), and on AZERTY the same
+/// AZERTY, which is reported as the digit), and on AZERTY the same
 /// top-row key without Shift ([`AZERTY_DIGIT_ROW`]).
 fn digit_keys(keyboard: Keyboard, digit: u8) -> Vec<KeyCode> {
     let mut keys = vec![KeyCode::Char(char::from(b'0' + digit))];

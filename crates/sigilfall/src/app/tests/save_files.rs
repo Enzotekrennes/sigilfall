@@ -21,6 +21,7 @@ use super::*;
 use crate::app::{App, END_SCREEN_GRACE, State};
 use crate::cli::Cli;
 use crate::clock::ManualClock;
+use crate::key::{KeyCode, KeyEvent, KeyModifiers};
 use crate::keyboard::Keyboard;
 use crate::message_log::Tone;
 use crate::persist::{Loaded, SaveFile, ScratchFolder};
@@ -29,7 +30,6 @@ use crate::ui::title::TitleMenu;
 use clap::Parser as _;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use sigilfall_core::action::Action;
 use sigilfall_core::content::Content;
 use sigilfall_core::game::Game;
@@ -188,7 +188,7 @@ fn ctrl_c_in_an_overlay_quits_and_saves_too() {
 
     app.handle_key(KeyEvent::new(
         KeyCode::Char('c'),
-        ratatui::crossterm::event::KeyModifiers::CONTROL,
+        crate::key::KeyModifiers::CONTROL,
     ));
     assert_eq!(app.state(), State::Quit);
     app.save_on_exit().unwrap();
@@ -527,16 +527,16 @@ fn a_failed_save_on_leaving_is_an_error_naming_the_file() {
     );
     // `main` returns it, which ends the process with exit code 1 and
     // prints it on standard error, even after an earlier error.
-    let reported = crate::conclude([Ok(()), Err(error), Ok(())]).unwrap_err();
+    let reported = crate::terminal::conclude([Ok(()), Err(error), Ok(())]).unwrap_err();
     assert!(format!("{reported:#}").contains("could not be saved"));
-    let first = crate::conclude([
+    let first = crate::terminal::conclude([
         Err(anyhow::anyhow!("drawing failed")),
         Err(anyhow::anyhow!("not saved")),
         Ok(()),
     ])
     .unwrap_err();
     assert_eq!(first.to_string(), "drawing failed");
-    assert!(crate::conclude([Ok(()), Ok(()), Ok(())]).is_ok());
+    assert!(crate::terminal::conclude([Ok(()), Ok(()), Ok(())]).is_ok());
 }
 
 #[test]
@@ -1369,6 +1369,7 @@ fn the_save_is_replaced_whole_while_another_thread_keeps_reading_it() {
 
     let reads = std::thread::scope(|scope| {
         let reader = scope.spawn(|| {
+            let file = folder.save_file();
             let mut reads = 0_u32;
             while !stop.load(std::sync::atomic::Ordering::Relaxed) {
                 match file.load(&content) {
@@ -1758,7 +1759,7 @@ fn the_grace_also_protects_a_death_while_a_movement_key_is_held() {
         app.handle_key(KeyEvent::new_with_kind(
             KeyCode::Char('l'),
             KeyModifiers::NONE,
-            ratatui::crossterm::event::KeyEventKind::Repeat,
+            crate::key::KeyEventKind::Repeat,
         ));
     }
     // The finger moves from the arrow to Enter, half a second later.

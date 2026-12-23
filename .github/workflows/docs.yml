@@ -1,7 +1,8 @@
 # Documentation site: builds the Starlight site of site/ (English at the
 # root, French under /fr/, every internal link checked by the build) with the
-# rustdoc of sigilfall-core copied under /api/, and deploys it to GitHub
-# Pages at https://enzotekrennes.github.io/sigilfall/.
+# rustdoc of sigilfall-core copied under /api/ and the game to play in the
+# browser built under /web/, and deploys it to GitHub Pages at
+# https://enzotekrennes.github.io/sigilfall/.
 # Runs when the site or the crates change on main (the reference pages are
 # generated from the crates' documentation), or by hand. Pull requests are
 # checked by ci.yml; this workflow only publishes what is on main.
@@ -13,6 +14,10 @@ on:
     paths:
       - "site/**"
       - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/actions/install-wasm-bindgen/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -43,7 +48,7 @@ jobs:
           persist-credentials: false
       # Installs the toolchain pinned in rust-toolchain.toml.
       - name: Install toolchain
-        run: rustup toolchain install
+        run: rustup toolchain install && rustup target add wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # Warnings fail the build, as in ci.yml, so a broken intra-doc link is
       # never published.
@@ -59,6 +64,12 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/install-wasm-bindgen
+      # Served at /sigilfall/web/; the folder is ignored by git.
+      - name: Build the game for the browser
+        working-directory: site
+        run: npm run build:web
       - name: Install the site's dependencies
         working-directory: site
         run: npm ci

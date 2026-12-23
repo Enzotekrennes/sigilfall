@@ -6,7 +6,7 @@
 //! be on; item names are written in lower case inside sentences; and the
 //! refusal of the longest seed reads whole at 80 columns.
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crate::key::{KeyCode, KeyEvent, KeyModifiers};
 use sigilfall_core::action::Action;
 use sigilfall_core::game::{Game, PLAYER_START};
 

@@ -143,6 +143,7 @@ impl ColorChoice {
 ///
 /// Called once by `main`, before the first frame is drawn. Changes a
 /// process-wide setting of crossterm (`crossterm::style::force_color_output`).
+#[cfg(feature = "terminal")]
 pub fn let_the_theme_decide_colours() {
     ratatui::crossterm::style::force_color_output(true);
 }
@@ -181,8 +182,19 @@ pub struct Defaults {
 }
 
 impl Defaults {
+    /// The defaults of a system, or a browser, whose locale is named
+    /// `locale`, such as `fr-FR` (see `Language::from_locale` and
+    /// `Keyboard::from_locale`).
+    pub fn from_locale(locale: &str) -> Self {
+        Self {
+            language: Language::from_locale(locale),
+            keyboard: Keyboard::from_locale(locale),
+        }
+    }
+
     /// Reads the defaults of this system from its locale; never fails (see
     /// `Language::detect` and `Keyboard::detect`).
+    #[cfg(feature = "terminal")]
     pub fn detect() -> Self {
         Self {
             language: Language::detect(),

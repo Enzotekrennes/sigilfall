@@ -1,12 +1,14 @@
 # Architecture
 
-Sigilfall is a Cargo workspace with two crates: the game's rules in a
-library, and the terminal application in a binary that depends on it.
+Sigilfall is a Cargo workspace with three crates: the game's rules in a
+library, the interface and the terminal application on top of it, and the
+page that runs the same interface in a browser.
 
 | Crate | Kind | Responsibility |
 |---|---|---|
 | `crates/sigilfall-core` | library | Game logic: world state, turn order, dungeon generation, combat, sigils, items, content loading, saves. |
-| `crates/sigilfall` | binary | Terminal application: command line, keymaps, screens, rendering, the files kept between runs. |
+| `crates/sigilfall` | library and binary | The interface: keymaps, screens, rendering, the files kept between runs. With its default feature `terminal`, the terminal application too: command line, disk, crossterm. |
+| `crates/sigilfall-web` | binary for WebAssembly | The interface in a page: the browser's keys, clock, storage and drawing. Published with the site, never in a release. |
 
 ## The boundary
 
@@ -20,9 +22,15 @@ library, and the terminal application in a binary that depends on it.
   data; the binary turns them into English or French sentences
   (`messages`). The only words the core holds are the names of the content,
   in both languages, with the gender and article French needs.
-- Dependencies point from the binary to the core, never the other way.
-- The binary decides nothing about the game: it maps keys to `Action`s,
+- Dependencies point from the interface to the core, never the other way.
+- The interface decides nothing about the game: it maps keys to `Action`s,
   submits them, and draws the state it reads back.
+- **The interface does not know where it runs.** What belongs to the
+  terminal, crossterm, clap, the disk and the system's locale, is behind the
+  feature `terminal` of `crates/sigilfall`, on by default. The rest goes
+  through its own `KeyEvent`, the `Clock` and `Files` traits and a ratatui
+  `Frame`. `sigilfall-web` builds the library without the feature for
+  `wasm32-unknown-unknown`, so the compiler checks this boundary too.
 
 ## Modules
 
@@ -81,20 +89,22 @@ library, and the terminal application in a binary that depends on it.
 
 | Module | Responsibility |
 |---|---|
-| `main` | Reads the command line, prepares and restores the terminal (also on a panic), runs the application and saves the game on leaving. |
+| `main` | Calls `terminal::run`. |
+| `terminal` | Reads the command line, prepares and restores the terminal (also on a panic), runs the event loop, translates the keys of crossterm and saves the game on leaving. With the feature `terminal` only. |
+| `key` | `KeyEvent`, a key press as the interface reads it, whichever program reports it. |
 | `cli` | `Cli`: the `--seed`, `--daily`, `--ascii`, `--lang` and `--keyboard` options, parsed by clap; the help is in English, as for most command-line tools. |
 | `language` | `Language` (English or French), its default read from the system's locale (`sys-locale`, `Language::from_locale`), and the order the options screen goes through. |
 | `keyboard` | `Keyboard` (QWERTY or AZERTY), its default guessed from the system's locale (`Keyboard::from_locale`: AZERTY for the French of France or Belgium), and the order the options screen goes through. |
-| `app` | `App`: the screen state machine (title, seed entry, confirmation, options, game, sigil overlay, inventory, end screen), the handling of each key, and the event loop. |
+| `app` | `App`: the screen state machine (title, seed entry, confirmation, options, game, sigil overlay, inventory, end screen), and the handling of each key; what an event loop asks of it, in a terminal or in a page (`explore_further`, `autosave`, `reopen`). |
 | `app::exploring` | The walk of automatic exploration (`x`): when it stops, its step limit and the pause between steps. |
 | `input` | The keymaps of each keyboard layout: one table of bindings per kind of screen (`game_bindings`, `trace_bindings`…) and one function that looks a key press up in it; the keys the key help names (`key_names`). Only presses count, not releases. |
-| `clock` | Where the application reads the wall-clock time, for the end screen's short grace period only; tests replace it with a manual clock. Game time never depends on it. |
+| `clock` | Where the application reads the wall-clock time, for the end screen's short grace period only; tests replace it with a manual clock, the web version with the browser's. Game time never depends on it. |
 | `casting` | The sigil overlay's own state: the trace being drawn, the direction prompt, the verdict of a cast. |
 | `messages` | The catalogue: every sentence and label the player reads, in English and in French, including the description of each `Event` and the notices about files (`FileNotice`, worded when shown). |
 | `messages::labels` | `Labels`, the fixed texts of every screen, with an `ENGLISH` and a `FRENCH` value the compiler requires to be complete. |
 | `messages::grammar` | Articles, elision and agreement: how a sentence names a creature or an item in each language. |
 | `message_log` | The message log: lines with a tone, oldest first, with a bounded history. |
-| `persist` | The data folder (`SIGILFALL_DATA_DIR` or the system's), `save.ron` and `options.ron`, written atomically; why a file could not be read, as facts (`SaveRefusal`, `OptionsProblem`) that `messages` words. |
+| `persist` | `Files`, what holds the files (the disk, or the browser's storage); the data folder (`SIGILFALL_DATA_DIR` or the system's), `save.ron` and `options.ron`, written atomically; why a file could not be read, as facts (`SaveRefusal`, `OptionsProblem`) that `messages` words. |
 | `theme` | The colour tokens (see [Visual identity](#visual-identity)), the four colour modes and the light theme, colour detection, the player's options with the system's `Defaults`, and the language and the keyboard layout the theme's screens write and name keys for. |
 | `theme::glyphs` | Every character the screens draw with, in Unicode and in ASCII. |
 | `ui` | Drawing with ratatui from read-only state: picks the screen for the terminal's size (a resize message under 80 × 24). |
@@ -110,11 +120,29 @@ library, and the terminal application in a binary that depends on it.
 | `ui::title` | The title screen, its menu, the seed entry and the confirmation before a saved game is abandoned. |
 | `ui::options` | The options screen: glyphs, colours, theme, language and keyboard layout, each language named in itself. |
 
+### `sigilfall-web`
+
+| Module | Responsibility |
+|---|---|
+| `main` | Starts the page; on a desktop, says how to build it. |
+| `page` | The browser's clock, the settings in the address (`?lang=`, `?keyboard=`), the choice of the renderer and of the font size, and the callbacks: a key plays, a frame draws and takes the next step of automatic exploration, hiding or leaving the page saves. |
+| `keys` | A `keydown` event turned into a `KeyEvent`, or left to the browser: anything with Ctrl, Cmd or Alt, but not a character typed with AltGr. |
+| `storage` | `PageFiles`: the `Files` of the interface in `localStorage`, and in memory when the browser refuses it. |
+| `page/` | The host page: its messages in both languages, its style, the check that WebAssembly exists. |
+
+`cd site && npm run build:web` builds it into `site/public/web/`, which git
+ignores and the site serves at `/sigilfall/web/`; the `docs` workflow runs
+the same command. It needs `rustup target add wasm32-unknown-unknown` and
+`wasm-bindgen` in the version of `Cargo.lock`. To play the local build:
+`npm ci`, then `npm run dev`, and open
+`http://localhost:4321/sigilfall/web/index.html`.
+
 ## Flows
 
 ### A key press becomes a turn
 
-1. `App::run` draws the screen, then waits for a key (crossterm).
+1. `terminal::play` draws the screen, then waits for a key (crossterm). In a
+   page, `page` draws when something changed and is called with each key.
 2. `input` turns the key into a command for the active screen, through
    the table of the keyboard layout in use (which the theme carries);
    releases, repeats and unbound keys do nothing.
@@ -185,6 +213,14 @@ a link in its place cannot redirect a write. The save is deleted the moment
 the player dies. A game whose seal was broken is over too (`Status::Won`):
 `Game::submit` takes no action any more, as after a death.
 
+In a page, the same files hold the same text in `localStorage`, under the
+keys `sigilfall/save.ron` and `sigilfall/options.ron`, read with the same
+checks. Nothing announces for sure that a tab closes, so the game is saved
+after every key, at the end of a walk of automatic exploration, and when the
+page is hidden or left. Quitting a game goes back to the title, where
+"Continue" resumes it. When the browser refuses the storage, the files stay
+in memory for the visit and the player is told so.
+
 ## Decisions
 
 Each line gives the choice, then the alternative set aside.
@@ -219,6 +255,7 @@ Each line gives the choice, then the alternative set aside.
 | D26 | Unlimited rest: waiting regenerates essence at no cost, so Recall heals without limit out of a fight. Monsters never come back and the challenge lies in the fights, where time is short; a common choice of the genre, with no new rule to balance. | Hunger, wandering monsters, or essence regained only by exploring. |
 | D27 | Two languages, English and French, for every text the player reads: a catalogue in `messages`, one function per sentence with both wordings side by side in a `match`, and the fixed texts in a `Labels` struct whose two values the compiler requires to be complete; content names in the RON files, both languages required at loading, in lower case but for proper nouns so sentences take them as they are (a capital only starts a line of the inventory), French written with its article and gender (and a plural for creatures). The language follows the system's locale until the player picks one in the options, which keeps it; `--lang en|fr` sets it for a session; the theme carries it to every screen. French follows French typography (no-break space before `: ; ! ?`, which the wrapping never breaks). The line to share and the seed stay the same in both languages, so players compare runs as text; `--help` and the errors written on the error output by the system stay in English. A test renders every screen in French and fails on any word of an English witness list. | A translation framework (Fluent, gettext) and files read at run time; names of the content in a table of the binary, away from the entries they name; a translated line to share. |
 | D28 | Two keyboard layouts, QWERTY and AZERTY, so that moving and tracing never need Shift: one table of bindings per screen and layout in `input`, the lookup reading the same table, and a test that goes through every table and fails on a key bound twice. Both layouts keep the arrows, the keypad with or without Num Lock, the digits (Shift accepted) and the vi keys; QWERTY adds WASD, AZERTY adds ZQSD and the top row typed without Shift (`& é " ' ( - è _ ç à`), which stands for `1` to `0` wherever a digit counts (moves, wait, the trace grid, the inventory slots). On AZERTY `q` and `d` move, so quitting takes `p` (under the right hand, away from ZQSD), and the stairs also take `<` there. On both layouts the letter that goes down the stairs, besides `>`, is `E` ("escalier"), which replaced `D` on QWERTY: `d` moves east on both, and `e` does nothing on the map, so Caps Lock never turns a step east into a descent. The layout is an option kept in `options.ron` (a file without it still reads, version 1), `--keyboard qwerty` or `--keyboard azerty` sets it for a session, and until the player chooses, it is guessed from the locale: AZERTY for the French of France or Belgium (or French without a region), QWERTY otherwise. The key help names the layout's keys (`wasd` or `zqsd`, `1-9` or `&…ç`, `q` or `p`, and for the stairs the key typed without Shift, `>` or `<`) in each language; the game's help leaves the arrows, digits and vi keys to the README so it can say that quitting saves ("save & quit", "sauver et quitter"), names the explore key last only when the row has room for it (80 columns in English, 92 in French), and narrows the gap between pairs from three columns to two when three would not fit. The trace grid writes each node's digit beside it, as the grimoire writes patterns, and on AZERTY the key without Shift under it. A movement letter typed in upper case does nothing, and the log asks once whether Caps Lock is on. | Reading the layout from the system (`GetKeyboardLayout` on Windows, Text Input Sources on macOS: calls that need `unsafe`, forbidden by D9, and nothing reliable in a Linux terminal or over SSH); keys by position (scan codes), which crossterm does not report on every terminal; Shift+q to quit on AZERTY, which Caps Lock would trigger on every step west; `D` to descend, which Caps Lock would trigger on every step east; a French help shortened to "quitter", which hid that quitting saves. |
+| D29 | A version played in the browser, with the same rules and the same screens: `sigilfall-web` draws the interface with Ratzilla, a ratatui backend for web pages. The interface became the library of `crates/sigilfall`, with what belongs to the terminal behind a default feature: still one crate to install, the tests stay beside the code, and the web build fails if a terminal call slips in. Of Ratzilla's three renderers, `WebGl2Backend`: compared on the same screens in Chromium and Firefox, it alone joins the walls and the frames, keeps bold, fills the page and stays sharp, because it cuts its cells to the font; `DomBackend` is the fallback without WebGL 2. The frozen floors are generated in WebAssembly against the same hashes as on the desktop, so a seed gives the same dungeon in both. | A home-made renderer, which would write the drawing and the keyboard a second time; a third crate for the interface alone, more moves for the same boundary, and one more crate to publish; `CanvasBackend`, whose fixed cells break the lines of the frames, without bold or resizing; `DomBackend` first, which measures the window and not its characters, and so does not fill the page. |
 
 ## Visual identity
 

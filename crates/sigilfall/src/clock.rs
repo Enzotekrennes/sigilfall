@@ -1,7 +1,7 @@
 //! Where the application reads the time from.
 //!
-//! Exposes the [`Clock`] trait, [`SystemClock`], the clock of the real
-//! game, and [`utc_date`], which turns a time of the system clock into its
+//! Exposes the [`Clock`] trait, [`SystemClock`], the clock of the terminal
+//! game (the web version brings its own), and [`utc_date`], which turns a time of the system clock into its
 //! UTC date. The application needs the time for two things: the grace
 //! period of the end screen (`app::END_SCREEN_GRACE`), during which keys
 //! left over from the game are ignored, and today's UTC date, which names
@@ -16,12 +16,17 @@
 //! moment, wherever they are.
 
 use std::fmt::Debug;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
+#[cfg(feature = "terminal")]
+use std::{
+    sync::OnceLock,
+    time::{Instant, SystemTime, UNIX_EPOCH},
+};
 
 use sigilfall_core::rng::DailyDate;
 
 #[cfg(test)]
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{cell::Cell, rc::Rc};
 
 /// Seconds in a UTC day: Unix time counts every day as exactly this long,
 /// leap seconds left out, so dividing by it gives the days since 1970-01-01.
@@ -40,22 +45,31 @@ const DAYS_PER_ERA: u64 = 146_097;
 
 /// A source of the current time.
 pub trait Clock: Debug {
-    /// Returns the current instant. Successive calls never go back in time.
-    fn now(&self) -> Instant;
+    /// Returns the time elapsed since a moment the clock chose, the same for
+    /// every call. Successive calls never go back in time.
+    ///
+    /// A duration rather than an `Instant`, which the standard library can
+    /// neither read nor build in a browser.
+    fn now(&self) -> Duration;
 
     /// Returns today's date in Coordinated Universal Time, which names the
     /// daily dungeon. It changes at midnight UTC for every player at once.
     fn today(&self) -> DailyDate;
 }
 
-/// The clock of the real game: the monotonic clock of the system for
-/// instants, and the system's wall clock for the date.
+/// The clock of the terminal game: the monotonic clock of the system for
+/// the time elapsed, counted from the first call, and the system's wall
+/// clock for the date.
+#[cfg(feature = "terminal")]
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SystemClock;
 
+#[cfg(feature = "terminal")]
 impl Clock for SystemClock {
-    fn now(&self) -> Instant {
-        Instant::now()
+    fn now(&self) -> Duration {
+        /// When the clock was first read, the moment every call counts from.
+        static ORIGIN: OnceLock<Instant> = OnceLock::new();
+        ORIGIN.get_or_init(Instant::now).elapsed()
     }
 
     /// Reads the system's wall clock. A clock set before 1970-01-01 (which
@@ -114,8 +128,8 @@ pub fn utc_date(unix_seconds: u64) -> DailyDate {
 #[cfg(test)]
 #[derive(Debug, Clone)]
 pub struct ManualClock {
-    /// The instant every clone reads, shared between them.
-    now: Rc<Cell<Instant>>,
+    /// The time elapsed every clone reads, shared between them.
+    now: Rc<Cell<Duration>>,
     /// The wall-clock time every clone reads, as the time elapsed since
     /// 1970-01-01 00:00:00 UTC (Unix time), shared between them.
     unix_time: Rc<Cell<Duration>>,
@@ -128,23 +142,21 @@ impl ManualClock {
     /// surprise.
     pub const START: u64 = 1_794_139_200;
 
-    /// A clock stopped at the instant it is created, on the wall-clock time
-    /// [`ManualClock::START`].
+    /// A stopped clock on the wall-clock time [`ManualClock::START`].
     pub fn new() -> Self {
         Self::at_unix_seconds(Self::START)
     }
 
-    /// A clock stopped at the instant it is created, on the wall-clock time
-    /// `unix_seconds` (seconds since 1970-01-01 00:00:00 UTC).
+    /// A stopped clock on the wall-clock time `unix_seconds` (seconds since 1970-01-01 00:00:00 UTC).
     pub fn at_unix_seconds(unix_seconds: u64) -> Self {
         Self {
-            now: Rc::new(Cell::new(Instant::now())),
+            now: Rc::new(Cell::new(Duration::ZERO)),
             unix_time: Rc::new(Cell::new(Duration::from_secs(unix_seconds))),
         }
     }
 
     /// Moves the time of this clock and of all its clones forward by `by`,
-    /// the wall clock as much as the instants.
+    /// the wall clock as much as the time elapsed.
     pub fn advance(&self, by: Duration) {
         self.now.set(self.now.get() + by);
         self.unix_time.set(self.unix_time.get() + by);
@@ -160,7 +172,7 @@ impl Default for ManualClock {
 
 #[cfg(test)]
 impl Clock for ManualClock {
-    fn now(&self) -> Instant {
+    fn now(&self) -> Duration {
         self.now.get()
     }
 

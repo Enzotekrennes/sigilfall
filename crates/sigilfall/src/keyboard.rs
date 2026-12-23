@@ -22,19 +22,18 @@ use serde::{Deserialize, Serialize};
 /// A keyboard layout the keys are chosen for. Written as `Qwerty` or
 /// `Azerty` in the options file, and as `qwerty` or `azerty` after
 /// `--keyboard`.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, clap::ValueEnum,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "terminal", derive(clap::ValueEnum))]
 pub enum Keyboard {
     /// QWERTY, the default: the digits on the top row without Shift, and
     /// WASD under the left hand.
     #[default]
-    #[value(name = "qwerty")]
+    #[cfg_attr(feature = "terminal", value(name = "qwerty"))]
     Qwerty,
     /// AZERTY, the French and Belgian layout: the top row gives
     /// `& é " ' ( - è _ ç à` without Shift and the digits with it, and ZQSD
     /// sit where WASD do on QWERTY.
-    #[value(name = "azerty")]
+    #[cfg_attr(feature = "terminal", value(name = "azerty"))]
     Azerty,
 }
 
@@ -80,6 +79,7 @@ impl Keyboard {
     /// Reads the system's settings (the user's preferred languages on
     /// Windows and macOS, `LC_ALL`, `LC_MESSAGES` and `LANG` on Linux); it
     /// never fails.
+    #[cfg(feature = "terminal")]
     pub fn detect() -> Self {
         sys_locale::get_locale().map_or(Self::Qwerty, |locale| Self::from_locale(&locale))
     }

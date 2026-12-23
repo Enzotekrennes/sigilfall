@@ -29,12 +29,22 @@
 //! before. `generate` is the rooms-only layout and `generate_with_monsters`
 //! the full floor of the shipped content: floors 1 and 2, always rooms, must
 //! be the same as before; deeper floors drawn as rooms must be too.
+//!
+//! The same tests run in WebAssembly, against the same hashes, so a seed
+//! gives the same dungeon in the browser as in the terminal (decision D29):
+//!
+//! ```text
+//! CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
+//!     cargo test --target wasm32-unknown-unknown -p sigilfall-core --test frozen_floors
+//! ```
 
 use sigilfall_core::content::{Content, FloorKind};
 use sigilfall_core::generation::{Floor, floor_kind, generate, generate_with_monsters};
 use sigilfall_core::geometry::Position;
 use sigilfall_core::map::Tile;
 use sigilfall_core::rng::Seed;
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen_test::wasm_bindgen_test as test;
 
 /// FNV-1a of `text`.
 fn fnv(text: &str) -> u64 {
@@ -134,6 +144,50 @@ fn the_floors_of_rooms_are_cell_for_cell_what_they_were_before_caves() {
             "seed {seed} floor {depth} ({what}) is not the floor it was"
         );
     }
+}
+
+/// `(seed, depth, hash)` of the layout of whole dungeons below the first two
+/// floors, caves included: tiles, start and way down, without what depends on
+/// the balance of the content. Taken when the web version was added, so that
+/// both versions are held to the same caves too.
+const DEEPER_LAYOUTS: &[(u64, u32, u64)] = &[
+    (42, 3, 0x65bbec06376dcc28),
+    (42, 4, 0xc095e3930909c0e3),
+    (42, 5, 0x8a3e0601c27738ba),
+    (42, 6, 0xf94f67f6ac035df1),
+    (42, 7, 0x5445fe7b82d58bdf),
+    (42, 8, 0xdb33a9936966525e),
+    (42, 9, 0x6b543d58be5dadf1),
+    (42, 10, 0x7b9f1921981c2966),
+    (9940, 3, 0x32f8902ca1b9333e),
+    (9940, 4, 0xa389945d599a1acc),
+    (9940, 5, 0x055853aefc771056),
+    (9940, 6, 0x381af16a5b611687),
+    (9940, 7, 0xa7ecd93b54cd2da7),
+    (9940, 8, 0x0a1841b32861c66e),
+    (9940, 9, 0x1ff1458446592a89),
+    (9940, 10, 0x2b8727ae0ebafb3b),
+];
+
+#[test]
+fn the_deeper_floors_caves_included_keep_their_layout() {
+    let content = Content::load().unwrap();
+    let mut caves = 0;
+    for &(value, depth, expected) in DEEPER_LAYOUTS {
+        let seed = Seed::new(value);
+        caves += u32::from(floor_kind(seed, depth, &content) == FloorKind::Caves);
+        let text = dump(&generate_with_monsters(seed, depth, &content));
+        let layout: Vec<&str> = text
+            .lines()
+            .take_while(|line| !line.starts_with(['M', 'G', 'I']))
+            .collect();
+        assert_eq!(
+            fnv(&layout.join("\n")),
+            expected,
+            "the layout of seed {seed} floor {depth} is not what it was"
+        );
+    }
+    assert!(caves > 0, "no frozen floor is a cave");
 }
 
 /// The seed of `demo.tape`, 9940, plays its first two floors in rooms.

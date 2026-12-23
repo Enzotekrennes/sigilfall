@@ -14,8 +14,11 @@
 //! two cannot both choose the run. `--lang` and `--keyboard` choose the
 //! language and the keyboard layout for one session, without changing the
 //! options.
+//!
+//! The web version has no command line: it fills the same [`Cli`] from the
+//! address of the page (`?lang=fr`), so both start the application the same
+//! way.
 
-use clap::Parser;
 use sigilfall_core::rng::Seed;
 
 use crate::keyboard::Keyboard;
@@ -23,8 +26,8 @@ use crate::language::Language;
 
 /// Terminal roguelike where spells are cast by tracing sigils on the
 /// keyboard.
-#[derive(Debug, Clone, PartialEq, Eq, Parser)]
-#[command(version, about)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "terminal", derive(clap::Parser), command(version, about))]
 pub struct Cli {
     /// Seed of the run, to replay or share a dungeon: a number such as 42,
     /// or the seed shown in the game, such as 7F3A-91C2-0B5E-D4A8. The game
@@ -34,40 +37,44 @@ pub struct Cli {
     // A value that looks like a negative number, such as `--seed -1`, is
     // taken as the seed, so it is refused with the accepted forms instead of
     // being reported as an unknown option.
-    #[arg(long, value_name = "SEED", allow_negative_numbers = true)]
+    #[cfg_attr(
+        feature = "terminal",
+        arg(long, value_name = "SEED", allow_negative_numbers = true)
+    )]
     pub seed: Option<Seed>,
 
     /// Play the daily dungeon: the same for every player on the same UTC
     /// date, and a new one each day at midnight UTC. The game starts at
     /// once, without the title screen. Cannot be given with --seed, and
     /// refused while a game is saved, as --seed is.
-    #[arg(long, conflicts_with = "seed")]
+    #[cfg_attr(feature = "terminal", arg(long, conflicts_with = "seed"))]
     pub daily: bool,
 
     /// Draw with plain ASCII characters instead of Unicode glyphs, for fonts
     /// that lack them or terminals that draw them on two cells. Applies to
     /// this session only, whatever the glyph option says.
-    #[arg(long)]
+    #[cfg_attr(feature = "terminal", arg(long))]
     pub ascii: bool,
 
     /// Language of the game for this session, whatever the Language option
     /// says: en (English) or fr (French). Without it, the game speaks the
     /// language chosen in the options, or else the system's.
-    #[arg(long, value_name = "LANG")]
+    #[cfg_attr(feature = "terminal", arg(long, value_name = "LANG"))]
     pub lang: Option<Language>,
 
     /// Keyboard layout for this session, whatever the Keyboard option says:
     /// qwerty (WASD to move) or azerty (ZQSD to move, the top row without
     /// Shift for the digits). Without it, the game follows the layout chosen
     /// in the options, or else the one usual with the system's language.
-    #[arg(long, value_name = "LAYOUT")]
+    #[cfg_attr(feature = "terminal", arg(long, value_name = "LAYOUT"))]
     pub keyboard: Option<Keyboard>,
 }
 
 /// Returns a new random seed, for a new game started without a seed.
 ///
 /// The seed comes from `rand::random`, whose generator is seeded by the
-/// operating system's entropy source (through `getrandom`), so two games
+/// entropy source of the operating system or of the browser (through
+/// `getrandom`), so two games
 /// started this way get different dungeons.
 pub fn random_seed() -> Seed {
     Seed::new(rand::random())
@@ -75,8 +82,8 @@ pub fn random_seed() -> Seed {
 
 #[cfg(test)]
 mod tests {
-    use clap::CommandFactory as _;
     use clap::error::ErrorKind;
+    use clap::{CommandFactory as _, Parser as _};
 
     use super::*;
 

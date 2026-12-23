@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "docs:api": "node scripts/core-reference.mjs",
+    "build:web": "node scripts/build-web.mjs",
     "predev": "npm run docs:api",
     "prebuild": "npm run docs:api"
   },

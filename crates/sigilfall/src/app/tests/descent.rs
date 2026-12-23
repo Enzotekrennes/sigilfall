@@ -19,11 +19,11 @@
 
 use super::*;
 use crate::app::{App, State};
+use crate::key::{KeyCode, KeyEvent, KeyModifiers};
 use crate::theme::{ColorMode, GlyphSet, Theme};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use sigilfall_core::action::Action;
 use sigilfall_core::content::Content;
 use sigilfall_core::game::Game;

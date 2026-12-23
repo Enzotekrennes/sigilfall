@@ -3,12 +3,12 @@
 //! Exposes [`App`] and [`State`]. Input handling ([`App::handle_key`]) and
 //! drawing ([`App::render`]) never touch the real terminal, so tests drive
 //! the whole application with simulated keys and render it into ratatui's
-//! `TestBackend`. Only [`App::run`] reads the terminal; preparing and
-//! restoring the terminal is left to `main`. Rendering only records the size
+//! `TestBackend`. Reading the keys and drawing the frames is left to the
+//! host: the `terminal` module, or the page of the web version. Rendering only records the size
 //! of the frame it drew, so that keys are not played on a screen too small
 //! to show the game.
 //!
-//! The application started by `main` ([`App::launch`]) opens on the title
+//! The application started by a host ([`App::launch`]) opens on the title
 //! screen (`ui::title`), unless `--seed` or `--daily` asks for a game at
 //! once. The title menu lists "Continue" while a game is saved, "New game",
 //! "Seed", where the player types the seed of the new game, "Daily", the
@@ -85,16 +85,19 @@
 //! screen is drawn, and [`App::save_on_exit`] writes the game in progress
 //! when the event loop ends. The rules of the launch are given at
 //! [`App::launch`].
+//!
+//! In a browser nothing ends the event loop: the page can vanish at any
+//! moment, so the web version writes the game after the player's turns
+//! ([`App::autosave`]), and quitting puts the game down and opens the title
+//! again ([`App::reopen`]).
 
 pub(crate) mod exploring;
 
 use std::cell::Cell;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use anyhow::Context as _;
-use ratatui::crossterm::event::{self, Event, KeyEvent};
+use ratatui::Frame;
 use ratatui::layout::Size;
-use ratatui::{DefaultTerminal, Frame};
 use sigilfall_core::action::Action;
 use sigilfall_core::content::{Content, SigilDef, Targeting};
 use sigilfall_core::event::Event as GameEvent;
@@ -105,16 +108,19 @@ use sigilfall_core::item::ItemId;
 use sigilfall_core::rng::Seed;
 use sigilfall_core::sigil::{CastQuality, ESSENCE_COST, Recognition, Trace, recognize};
 
-use self::exploring::{EXPLORE_STEP_DELAY, Exploration, Halt, Sightings};
+use self::exploring::{Exploration, Halt, Sightings};
 use crate::casting::{Casting, Drawing, Verdict};
 use crate::cli::{self, Cli};
+use crate::clock::Clock;
 #[cfg(test)]
 use crate::clock::ManualClock;
-use crate::clock::{Clock, SystemClock};
+#[cfg(feature = "terminal")]
+use crate::clock::SystemClock;
 use crate::input::{
     self, AimCommand, Command, EndCommand, ExploringCommand, InventoryCommand, MenuCommand,
     OptionsCommand, SeedCommand, TraceCommand, VerdictCommand,
 };
+use crate::key::KeyEvent;
 use crate::keyboard::Keyboard;
 use crate::language::Language;
 use crate::message_log::{Message, MessageLog};
@@ -241,10 +247,13 @@ pub struct App {
     clock: Box<dyn Clock>,
     /// When the application reached [`State::GameOver`], read from
     /// `clock`; `None` while no game is over.
-    ended_at: Option<Instant>,
+    ended_at: Option<Duration>,
     /// The walk of automatic exploration in progress on the game screen,
     /// or `None` when the player is not exploring.
     exploration: Option<Exploration>,
+    /// Whether something happened in the game in progress since it was last
+    /// written by [`App::autosave`].
+    unsaved: bool,
 }
 
 impl App {
@@ -290,6 +299,7 @@ impl App {
     /// refused as above, or when the save cannot be read, set aside or
     /// deleted (see `SaveFile::load` and `SaveFile::delete`). A saved game
     /// is never overwritten by a launch.
+    #[cfg(feature = "terminal")]
     pub fn launch(
         detected: ColorSupport,
         system: Defaults,
@@ -300,13 +310,14 @@ impl App {
         Self::launch_with_clock(detected, system, cli, content, save, Box::new(SystemClock))
     }
 
-    /// [`App::launch`], reading the time and today's UTC date from `clock`
-    /// instead of the system's clock, so tests choose the date of the daily
-    /// dungeon and the one the title screen shows.
+    /// `App::launch`, reading the time and today's UTC date from `clock`
+    /// instead of the system's clock: the web version gives the browser's,
+    /// and tests choose the date of the daily dungeon and the one the title
+    /// screen shows.
     ///
     /// # Errors
     ///
-    /// The errors of [`App::launch`].
+    /// The errors of `App::launch`.
     pub fn launch_with_clock(
         detected: ColorSupport,
         system: Defaults,
@@ -458,6 +469,7 @@ impl App {
             clock,
             ended_at: None,
             exploration: None,
+            unsaved: false,
         }
     }
 
@@ -478,6 +490,7 @@ impl App {
             log,
             caps_lock_hinted: false,
         });
+        self.unsaved = true;
         self.save_notice = None;
     }
 
@@ -493,11 +506,11 @@ impl App {
     /// when no game is over.
     fn end_screen_is_settling(&self) -> bool {
         self.ended_at
-            .is_some_and(|ended_at| self.clock.now().duration_since(ended_at) < END_SCREEN_GRACE)
+            .is_some_and(|ended_at| self.clock.now().saturating_sub(ended_at) < END_SCREEN_GRACE)
     }
 
     /// Returns the language every text is written in, the theme's.
-    const fn language(&self) -> Language {
+    pub const fn language(&self) -> Language {
         self.theme.language
     }
 
@@ -531,8 +544,7 @@ impl App {
         self.begin(game, opening);
     }
 
-    /// Returns the active screen, so tests can check it.
-    #[cfg(test)]
+    /// Returns the active screen; the host stops on [`State::Quit`].
     pub const fn state(&self) -> State {
         self.state
     }
@@ -1197,6 +1209,7 @@ impl App {
             return Vec::new();
         };
         let events = run.game.submit(action);
+        self.unsaved = true;
         run.log.extend(messages::describe(
             self.theme.language,
             &events,
@@ -1235,8 +1248,8 @@ impl App {
     /// for an application without a save file, nor on the title screens,
     /// where the saved game, if any, is left as it is.
     ///
-    /// Meant to be called once, after [`App::run`] returned, whatever it
-    /// returned: a game whose screen failed is still saved.
+    /// Meant to be called once, after the event loop ended, whatever ended
+    /// it: a game whose screen failed is still saved.
     ///
     /// # Errors
     ///
@@ -1251,6 +1264,64 @@ impl App {
             save.delete()
         } else {
             save.write(&run.game)
+        }
+    }
+
+    /// Writes the game in progress to the save file if anything happened in
+    /// it since the last call, so a host that can vanish without warning,
+    /// such as the page of a browser, loses nothing. The end of a game needs
+    /// no call: it deletes the save by itself.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`App::save_on_exit`]. The write is not tried
+    /// again before something else happens in the game.
+    pub fn autosave(&mut self) -> anyhow::Result<()> {
+        if !std::mem::take(&mut self.unsaved) {
+            return Ok(());
+        }
+        self.save_on_exit()
+    }
+
+    /// Returns whether a game is in progress or its end screen shown, rather
+    /// than one of the title's screens.
+    pub const fn has_game(&self) -> bool {
+        self.run.is_some()
+    }
+
+    /// Opens the title again once the player quit ([`State::Quit`]), for a
+    /// host that has nowhere to quit to; does nothing on any other screen.
+    ///
+    /// The game that was in progress is saved as [`App::save_on_exit`] does,
+    /// and "Continue" resumes it. It stays in memory too, so it can be
+    /// resumed even when it could not be written.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`App::save_on_exit`]; the title is open all the
+    /// same.
+    pub fn reopen(&mut self) -> anyhow::Result<()> {
+        if self.state != State::Quit {
+            return Ok(());
+        }
+        let saved = self.save_on_exit();
+        if let Some(run) = self.run.take() {
+            self.saved = (!run.game.is_over()).then_some(run.game);
+        }
+        self.unsaved = false;
+        self.ended_at = None;
+        self.exploration = None;
+        self.state = State::Title(TitleMenu::open());
+        saved
+    }
+
+    /// Tells the player about `notice`: in the log of the game in progress,
+    /// or on the title screen until a game starts.
+    pub fn report(&mut self, notice: FileNotice) {
+        let language = self.language();
+        match &mut self.run {
+            Some(run) => run.log.push(messages::opening(language, &notice)),
+            None => self.save_notice = Some(notice),
         }
     }
 
@@ -1332,41 +1403,6 @@ impl App {
     /// drawn was at least 80 × 24, or when no frame has been drawn yet.
     fn screen_is_visible(&self) -> bool {
         self.screen_size.get().is_none_or(ui::fits)
-    }
-
-    /// Runs the event loop on `terminal` until the player quits, from any
-    /// screen: draw, wait for the next terminal event, handle it, repeat.
-    ///
-    /// While the player explores automatically, the loop waits
-    /// `exploring::EXPLORE_STEP_DELAY` at most: the next step is taken
-    /// ([`App::explore_further`]) and drawn if no event came, so every step
-    /// is seen and any key press stops the walk.
-    ///
-    /// A resize event needs no handling of its own: the next draw adapts to
-    /// the new size and records it before any further key is read.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if drawing or reading terminal input fails. The
-    /// terminal is left as it is; restoring it is the caller's job.
-    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> anyhow::Result<()> {
-        while self.state != State::Quit {
-            terminal
-                .draw(|frame| self.render(frame))
-                .context("cannot draw the game screen on the terminal")?;
-            // While exploring, the next step comes after a short wait
-            // unless an event comes first; otherwise the loop waits for one.
-            let event_ready = !self.is_exploring()
-                || event::poll(EXPLORE_STEP_DELAY).context("cannot read terminal input")?;
-            if !event_ready {
-                self.explore_further();
-                continue;
-            }
-            if let Event::Key(key) = event::read().context("cannot read terminal input")? {
-                self.handle_key(key);
-            }
-        }
-        Ok(())
     }
 }
 

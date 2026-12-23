@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/sigilfall-core", "crates/sigilfall"]
+members = ["crates/sigilfall-core", "crates/sigilfall", "crates/sigilfall-web"]
 
 [workspace.package]
 version = "0.1.0"
@@ -30,6 +30,14 @@ missing_docs_in_private_items = "warn"
 [profile.dist]
 inherits = "release"
 lto = "thin"
+
+# The profile the web version is built with (site/scripts/build-web.mjs): the
+# player downloads it before playing, so size comes first.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
 
 # Debug builds and tests with optimised game rules. The tests of generation,
 # sight and pursuit play thousands of seeds, which unoptimised code made

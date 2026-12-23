@@ -166,12 +166,18 @@ pub fn enlarge_terminal(
     (width, height): (u16, u16),
     times: char,
 ) -> String {
+    let place = match (language, cfg!(feature = "terminal")) {
+        (Language::English, true) => "terminal",
+        (Language::English, false) => "window",
+        (Language::French, true) => "le terminal",
+        (Language::French, false) => "la fenêtre",
+    };
     match language {
         Language::English => format!(
-            "Enlarge the terminal to {min_width} {times} {min_height} (current: {width} {times} {height})."
+            "Enlarge the {place} to {min_width} {times} {min_height} (current: {width} {times} {height})."
         ),
         Language::French => format!(
-            "Agrandissez le terminal à {min_width} {times} {min_height} (actuel{NBSP}: {width} {times} {height})."
+            "Agrandissez {place} à {min_width} {times} {min_height} (actuel{NBSP}: {width} {times} {height})."
         ),
     }
 }
@@ -240,13 +246,24 @@ pub fn auto_colors(language: Language, detected: ColorSupport, separator: char) 
     format!("Auto {separator} {detected}")
 }
 
+/// What a session's setting is written after: `--` on the command line of
+/// the terminal game, `?` in the address of the web version's page, so a
+/// note names the setting as the player gave it (`--lang`, `?lang`).
+const SETTING_MARK: &str = if cfg!(feature = "terminal") {
+    "--"
+} else {
+    "?"
+};
+
 /// Note of the options screen while `--lang` is given: the language
 /// option is kept but `forced` is used for this session.
 pub fn language_forced(language: Language, forced: Language) -> String {
     let name = forced.endonym();
     match language {
-        Language::English => format!("--lang is on: {name} for this session."),
-        Language::French => format!("--lang est actif{NBSP}: {name} pour cette session."),
+        Language::English => format!("{SETTING_MARK}lang is on: {name} for this session."),
+        Language::French => {
+            format!("{SETTING_MARK}lang est actif{NBSP}: {name} pour cette session.")
+        }
     }
 }
 
@@ -255,8 +272,10 @@ pub fn language_forced(language: Language, forced: Language) -> String {
 pub fn keyboard_forced(language: Language, forced: Keyboard) -> String {
     let name = forced.name();
     match language {
-        Language::English => format!("--keyboard is on: {name} for this session."),
-        Language::French => format!("--keyboard est actif{NBSP}: {name} pour cette session."),
+        Language::English => format!("{SETTING_MARK}keyboard is on: {name} for this session."),
+        Language::French => {
+            format!("{SETTING_MARK}keyboard est actif{NBSP}: {name} pour cette session.")
+        }
     }
 }
 
@@ -291,6 +310,9 @@ pub enum FileNotice {
     },
     /// The options file could not be read back at launch.
     OptionsUnreadable(OptionsProblem),
+    /// The browser refuses to keep the files of the web version: they stay
+    /// in memory, and are lost with the page.
+    StorageRefused,
     /// The options could not be written to `path`, for the system's reason
     /// `cause`.
     OptionsNotSaved {
@@ -362,6 +384,17 @@ pub fn file_notice(language: Language, notice: &FileNotice) -> String {
                 ),
             }
         }
+        FileNotice::StorageRefused => match language {
+            Language::English => "This browser keeps nothing for this page (private window, \
+                                  storage blocked or full): the game and the options will be \
+                                  lost when you close or reload it."
+                .to_owned(),
+            Language::French => format!(
+                "Ce navigateur ne garde rien pour cette page (navigation privée, stockage \
+                 bloqué ou plein){NBSP}: la partie et les options seront perdues si vous la \
+                 fermez ou la rechargez."
+            ),
+        },
         FileNotice::OptionsNotSaved { path, cause } => {
             // What happens comes before the path, which may be long and is
             // the first thing a screen too short for the notice would cut.
@@ -1660,9 +1693,27 @@ pub fn cast_breakdown(language: Language, casts: CastCounts, separator: char) ->
 }
 
 /// Returns the command that replays `seed`, as the end screens suggest it:
-/// "Replay this seed: sigilfall --seed 7F3A-91C2-0B5E-D4A8".
+/// "Replay this seed: sigilfall --seed 7F3A-91C2-0B5E-D4A8". The web version
+/// has no command line: it says where the title screen takes the seed, which
+/// the end screens show just above.
 pub fn replay_hint(language: Language, seed: Seed) -> String {
-    let command = format!("{} --seed {seed}", env!("CARGO_BIN_NAME"));
+    if cfg!(not(feature = "terminal")) {
+        let labels = labels(language);
+        return match language {
+            Language::English => {
+                format!(
+                    "Replay this seed: type it in \"{}\" on the title.",
+                    labels.seed_item
+                )
+            }
+            Language::French => format!(
+                "Rejouer cette graine{NBSP}: tapez-la dans «{NBSP}{}{NBSP}», à l'écran titre.",
+                labels.seed_item
+            ),
+        };
+    }
+    // The name of the binary, which is also the one of this crate.
+    let command = format!("{} --seed {seed}", env!("CARGO_PKG_NAME"));
     match language {
         Language::English => format!("Replay this seed: {command}"),
         Language::French => format!("Rejouer cette graine{NBSP}: {command}"),

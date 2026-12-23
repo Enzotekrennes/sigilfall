@@ -23,3 +23,6 @@ pnpm-debug.log*
 # generated before each build (npm run docs:api) and by the docs workflow
 src/content/docs/reference/
 public/api/
+
+# the game played in the browser (npm run build:web)
+public/web/

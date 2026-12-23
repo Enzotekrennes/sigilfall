@@ -2,7 +2,8 @@
 // Configuration of the Sigilfall documentation site: Starlight with English
 // at the root and French under /fr/, served from GitHub Pages under
 // /sigilfall. Internal links are checked at build time by
-// starlight-links-validator; the rustdoc copied under /api/ by the docs
+// starlight-links-validator; the rustdoc copied under /api/ and the game built
+// under /web/ (npm run build:web) by the docs
 // workflow is not a Starlight page, so links to it are left out of the check.
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
@@ -30,7 +31,7 @@ export default defineConfig({
 			customCss: ['./src/styles/theme.css'],
 			plugins: [
 				starlightLinksValidator({
-					exclude: ['/sigilfall/api/**'],
+					exclude: ['/sigilfall/api/**', '/sigilfall/web/**'],
 				}),
 			],
 			sidebar: [

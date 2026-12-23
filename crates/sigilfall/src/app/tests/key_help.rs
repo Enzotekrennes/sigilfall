@@ -2,9 +2,9 @@
 
 use super::player_view::{enter_options, go_to, launch_with_arguments, press, rows, save_game};
 use crate::app::App;
+use crate::key::KeyCode;
 use crate::persist::ScratchFolder;
 use crate::ui::title::TitleItem;
-use ratatui::crossterm::event::KeyCode;
 
 // --- The key help fits in 80 columns on every screen --------------------------
 

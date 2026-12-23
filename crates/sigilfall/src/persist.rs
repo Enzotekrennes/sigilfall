@@ -17,7 +17,12 @@
 //!   `~/.local/share/sigilfall`;
 //! - macOS: `~/Library/Application Support/Sigilfall`.
 //!
-//! The save is `save.ron` in that folder. It is written to `save.ron.tmp`
+//! Where the files really are is behind [`Files`], a few operations on named
+//! texts: [`Disk`] does them on the disk for the terminal game, and the web
+//! version gives its own, on the storage of the browser. Names, formats and
+//! checks are the same for both.
+//!
+//! The save is `save.ron` in that folder. On the disk, it is written to `save.ron.tmp`
 //! first, then renamed over `save.ron`, so a run interrupted while writing
 //! leaves either the previous save or the new one, never half of one; a
 //! leftover `save.ron.tmp` is never read, and is deleted rather than opened
@@ -38,12 +43,19 @@
 //! when to save, resume or delete, and when to write the options, is
 //! decided by the `app` module.
 
-use std::ffi::OsString;
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read as _, Write as _};
+use std::fmt::Debug;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
+#[cfg(feature = "terminal")]
+use std::{
+    ffi::OsString,
+    fs::{self, File, OpenOptions},
+    io::{Read as _, Write as _},
+};
 
 use anyhow::Context as _;
+#[cfg(feature = "terminal")]
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use sigilfall_core::content::Content;
@@ -66,6 +78,7 @@ pub const DATA_DIR_VAR: &str = "SIGILFALL_DATA_DIR";
 
 /// Application name given to `directories::ProjectDirs`, which makes the
 /// last part of the data folder's path (lowercased on Linux).
+#[cfg(feature = "terminal")]
 pub(crate) const APPLICATION: &str = "Sigilfall";
 
 /// Largest save or options file read, in bytes: 4 MiB.
@@ -90,17 +103,84 @@ const OPTIONS_NAME: &str = "options.ron";
 pub const OPTIONS_FORMAT_VERSION: u32 = 1;
 
 /// Suffix of the file a save is written to before it replaces the save.
+#[cfg(feature = "terminal")]
 const TEMPORARY_SUFFIX: &str = ".tmp";
 
 /// Suffix given to a save that could not be read back, when it is set
 /// aside.
 const SET_ASIDE_SUFFIX: &str = ".bad";
 
+/// Somewhere to keep the game's files, which are texts named by a path.
+///
+/// Reading and deleting report a missing file as an error of kind
+/// [`io::ErrorKind::NotFound`].
+pub trait Files: Debug {
+    /// Returns the whole content of the file at `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error of kind `NotFound` when there is no such file, one of
+    /// kind `FileTooLarge` when it holds more than [`MAX_FILE_BYTES`] bytes,
+    /// and any other when it cannot be read.
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+
+    /// Writes `text` as the file at `path`, replacing the previous one, whole
+    /// or not at all.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when it cannot be written; the previous file is then
+    /// left as it was.
+    fn write(&self, path: &Path, text: &str) -> anyhow::Result<()>;
+
+    /// Renames the file at `from` to `to`, replacing an older file of that
+    /// name.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when it cannot be renamed.
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+
+    /// Deletes the file at `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error of kind `NotFound` when there is no such file, and
+    /// any other when it cannot be deleted.
+    fn remove(&self, path: &Path) -> io::Result<()>;
+}
+
+/// The files of the terminal game, on the disk.
+#[cfg(feature = "terminal")]
+#[derive(Debug, Clone, Copy)]
+struct Disk;
+
+#[cfg(feature = "terminal")]
+impl Files for Disk {
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        read_bounded(path)
+    }
+
+    fn write(&self, path: &Path, text: &str) -> anyhow::Result<()> {
+        write_atomically(path, text)
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        fs::rename(from, to)
+    }
+
+    fn remove(&self, path: &Path) -> io::Result<()> {
+        fs::remove_file(path)
+    }
+}
+
 /// The save file of one data folder: `save.ron` in it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct SaveFile {
     /// Path of `save.ron`.
     path: PathBuf,
+    /// Where the file is kept.
+    files: Rc<dyn Files>,
 }
 
 /// What [`SaveFile::load`] found.
@@ -136,11 +216,18 @@ pub enum SaveRefusal {
 }
 
 impl SaveFile {
-    /// The save file in `folder`, which need not exist yet: it is created
-    /// by the first [`SaveFile::write`].
+    /// The save file in `folder` on the disk, which need not exist yet: it is
+    /// created by the first [`SaveFile::write`].
+    #[cfg(feature = "terminal")]
     pub fn in_folder(folder: impl Into<PathBuf>) -> Self {
+        Self::kept_in(Rc::new(Disk), folder)
+    }
+
+    /// The save file in `folder` of `files`, which need not exist yet.
+    pub fn kept_in(files: Rc<dyn Files>, folder: impl Into<PathBuf>) -> Self {
         Self {
             path: folder.into().join(SAVE_NAME),
+            files,
         }
     }
 
@@ -155,6 +242,7 @@ impl SaveFile {
     /// Returns an error naming [`DATA_DIR_VAR`] when the variable is unset
     /// and the operating system has no data folder for the user, as when no
     /// home folder is known.
+    #[cfg(feature = "terminal")]
     pub fn locate() -> anyhow::Result<Self> {
         let folder = data_folder(std::env::var_os(DATA_DIR_VAR)).with_context(|| {
             format!(
@@ -198,7 +286,7 @@ impl SaveFile {
     /// cannot be renamed: starting a new game then would overwrite it at the
     /// next save.
     pub fn load(&self, content: &Content) -> anyhow::Result<Loaded> {
-        let reason = match read_bounded(&self.path) {
+        let reason = match self.files.read(&self.path) {
             Ok(bytes) => match String::from_utf8(bytes) {
                 Err(_) => SaveRefusal::NotText,
                 Ok(text) => match save::from_str(&text, content) {
@@ -220,7 +308,7 @@ impl SaveFile {
             }
         };
         let moved_to = self.set_aside_path();
-        fs::rename(&self.path, &moved_to).with_context(|| {
+        self.files.rename(&self.path, &moved_to).with_context(|| {
             format!(
                 "cannot set aside the unreadable save {} ({}): move or \
                  delete it, then start the game again",
@@ -234,7 +322,7 @@ impl SaveFile {
     /// Writes `game` as the save, replacing the previous one, creating the
     /// data folder if needed.
     ///
-    /// The text goes to `save.ron.tmp`, is flushed to the disk, and the file
+    /// On the disk, the text goes to `save.ron.tmp`, is flushed, and the file
     /// is then renamed over `save.ron`: a crash or a power cut leaves the old
     /// save or the new one whole. A `save.ron.tmp` left by such an
     /// interruption is simply overwritten.
@@ -259,7 +347,7 @@ impl SaveFile {
     /// The steps of [`SaveFile::write`], without the context of its error.
     fn try_write(&self, game: &Game) -> anyhow::Result<()> {
         let text = save::to_string(game)?;
-        write_atomically(&self.path, &text)
+        self.files.write(&self.path, &text)
     }
 
     /// Deletes the save, so a finished game, lost or won, can never be
@@ -271,7 +359,7 @@ impl SaveFile {
     /// Returns an error naming the save when it exists and cannot be
     /// deleted.
     pub fn delete(&self) -> anyhow::Result<()> {
-        match fs::remove_file(&self.path) {
+        match self.files.remove(&self.path) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => {
                 Err(error).with_context(|| {
                     format!(
@@ -287,10 +375,12 @@ impl SaveFile {
 }
 
 /// The options file of one data folder: `options.ron`, beside the save.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct OptionsFile {
     /// Path of `options.ron`.
     path: PathBuf,
+    /// Where the file is kept.
+    files: Rc<dyn Files>,
 }
 
 /// What [`OptionsFile::load`] found.
@@ -514,18 +604,20 @@ struct OptionsVersion {
 }
 
 impl OptionsFile {
-    /// The options file in `folder`, which need not exist yet: it is
-    /// created by the first [`OptionsFile::write`].
+    /// The options file in `folder` on the disk.
+    #[cfg(test)]
     pub fn in_folder(folder: impl Into<PathBuf>) -> Self {
-        Self {
-            path: folder.into().join(OPTIONS_NAME),
-        }
+        Self::beside(&SaveFile::in_folder(folder))
     }
 
-    /// The options file in the same folder as `save`, so
-    /// [`DATA_DIR_VAR`] moves both.
+    /// The options file in the same folder as `save`, so [`DATA_DIR_VAR`]
+    /// moves both. It need not exist yet: it is created by the first
+    /// [`OptionsFile::write`].
     pub fn beside(save: &SaveFile) -> Self {
-        Self::in_folder(save.path().parent().unwrap_or_else(|| Path::new("")))
+        Self {
+            path: save.path.with_file_name(OPTIONS_NAME),
+            files: Rc::clone(&save.files),
+        }
     }
 
     /// Returns the path of the options file, `options.ron`.
@@ -543,7 +635,7 @@ impl OptionsFile {
     /// unknown value) gives [`LoadedOptions::Unreadable`] with the reason.
     /// The file itself is left as it is.
     pub fn load(&self, system: Defaults) -> LoadedOptions {
-        let bytes = match read_bounded(&self.path) {
+        let bytes = match self.files.read(&self.path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return LoadedOptions::Missing,
             Err(error) if error.kind() == io::ErrorKind::FileTooLarge => {
@@ -582,7 +674,7 @@ impl OptionsFile {
         };
         let text = ron::ser::to_string_pretty(&record, ron::ser::PrettyConfig::default())
             .context("cannot write the options as text")?;
-        write_atomically(&self.path, &text).with_context(|| {
+        self.files.write(&self.path, &text).with_context(|| {
             format!(
                 "the options could not be saved to {}: check that this folder \
                  can be written to (set {DATA_DIR_VAR} to keep them elsewhere)",
@@ -773,6 +865,7 @@ fn byte_offset(text: &str, at: ron::error::Position) -> Option<usize> {
 /// kind is `NotFound` when there is no file), and an error of kind
 /// [`io::ErrorKind::FileTooLarge`] when it holds more than
 /// [`MAX_FILE_BYTES`] bytes.
+#[cfg(feature = "terminal")]
 fn read_bounded(path: &Path) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(path)?
@@ -800,6 +893,7 @@ fn read_bounded(path: &Path) -> io::Result<Vec<u8>> {
 /// created, or the temporary file cannot be created (a leftover of that
 /// name that cannot be deleted, such as a folder, counts as such), written
 /// or renamed.
+#[cfg(feature = "terminal")]
 fn write_atomically(path: &Path, text: &str) -> anyhow::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)
@@ -827,6 +921,7 @@ fn write_atomically(path: &Path, text: &str) -> anyhow::Result<()> {
 /// The data folder: `override_folder` (the value of [`DATA_DIR_VAR`]) when
 /// given and not empty, otherwise the operating system's data folder for
 /// [`APPLICATION`], or `None` if the system has none for this user.
+#[cfg(feature = "terminal")]
 fn data_folder(override_folder: Option<OsString>) -> Option<PathBuf> {
     match override_folder {
         Some(folder) if !folder.is_empty() => Some(PathBuf::from(folder)),
@@ -837,6 +932,7 @@ fn data_folder(override_folder: Option<OsString>) -> Option<PathBuf> {
 /// The operating system's data folder for [`APPLICATION`] (see the module
 /// documentation), or `None` if the system has none for this user. Nothing
 /// is read or created on disk.
+#[cfg(feature = "terminal")]
 pub(crate) fn system_data_folder() -> Option<PathBuf> {
     ProjectDirs::from("", "", APPLICATION).map(|dirs| dirs.data_dir().to_path_buf())
 }
@@ -1320,7 +1416,7 @@ mod tests {
         let options = OptionsFile::beside(&folder.save_file());
 
         assert_eq!(options.path(), folder.path().join("options.ron"));
-        assert_eq!(options, folder.options_file());
+        assert_eq!(options.path(), folder.options_file().path());
     }
 
     #[test]

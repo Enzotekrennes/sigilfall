@@ -24,16 +24,27 @@ eula = false
 [lints]
 workspace = true
 
+[features]
+default = ["terminal"]
+# The game in a terminal: the command line, the disk, the system's locale and
+# crossterm. The binary needs it, and so do the tests; the web version
+# (crates/sigilfall-web) uses the library without it.
+terminal = ["dep:clap", "dep:directories", "dep:sys-locale", "ratatui/crossterm"]
+
+[[bin]]
+name = "sigilfall"
+required-features = ["terminal"]
+
 [dependencies]
 anyhow = "1.0.104"
-clap = { version = "4.6.7", features = ["derive", "wrap_help"] }
-directories = "6.0.0"
+clap = { version = "4.6.7", features = ["derive", "wrap_help"], optional = true }
+directories = { version = "6.0.0", optional = true }
 rand = "0.10.3"
-ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+ratatui = { version = "0.30.2", default-features = false }
 ron = "0.12.3"
 serde = { version = "1.0.229", features = ["derive"] }
 sigilfall-core = { version = "0.1.0", path = "../sigilfall-core" }
-sys-locale = "0.3.2"
+sys-locale = { version = "0.3.2", optional = true }
 
 [dev-dependencies]
 insta = "1.49.0"

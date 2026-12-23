@@ -1,7 +1,8 @@
 # Continuous integration: checks formatting once, then lints, tests and builds
 # the documentation of the whole workspace on Linux, Windows and macOS, and
 # checks that the workspace still builds on its minimum supported Rust
-# version, and checks the licenses and security advisories of every
+# version, builds and tests the web version in WebAssembly, and checks the
+# licenses and security advisories of every
 # dependency (deny.toml). Every cargo command runs with `--locked`, so CI fails instead of
 # silently resolving other versions than the committed Cargo.lock.
 # The demo GIF of the README is recorded from demo.tape on demand and on
@@ -75,6 +76,37 @@ jobs:
         run: cargo doc --workspace --no-deps --locked
         env:
           RUSTDOCFLAGS: -D warnings
+
+  web:
+    name: Web version
+    # The game compiled for the browser: linted, the frozen floors generated
+    # in WebAssembly against the same hashes as on the desktop, and the page
+    # built the way docs.yml publishes it. Nothing here depends on the
+    # platform, one run is enough.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install toolchain
+        run: rustup toolchain install && rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/install-wasm-bindgen
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Clippy
+        run: cargo clippy -p sigilfall-web --target wasm32-unknown-unknown --locked -- -D warnings
+      # Under Node.js, without a browser.
+      - name: Test the frozen floors
+        run: cargo test -p sigilfall-core --test frozen_floors --target wasm32-unknown-unknown --locked
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+      - name: Build the page
+        working-directory: site
+        run: npm run build:web
 
   deny:
     name: Licenses and advisories

@@ -5,8 +5,6 @@
 use std::collections::HashMap;
 use std::fmt::Debug;
 
-use ratatui::crossterm::event::KeyEventState;
-
 use super::*;
 
 const QWERTY: Keyboard = Keyboard::Qwerty;
@@ -185,12 +183,14 @@ fn on_azerty_the_top_row_without_shift_moves_and_waits_like_the_digits() {
 
 #[test]
 fn keypad_digits_move_like_the_digit_row_on_both_layouts() {
-    let keypad_eight = KeyEvent::new_with_kind_and_state(
-        KeyCode::Char('8'),
-        KeyModifiers::NONE,
-        KeyEventKind::Press,
-        KeyEventState::KEYPAD,
-    );
+    use ratatui::crossterm::event as reported;
+
+    let keypad_eight = crate::terminal::key_event(reported::KeyEvent::new_with_kind_and_state(
+        reported::KeyCode::Char('8'),
+        reported::KeyModifiers::NONE,
+        reported::KeyEventKind::Press,
+        reported::KeyEventState::KEYPAD,
+    ));
     for keyboard in Keyboard::ALL {
         assert_eq!(command_for(keyboard, keypad_eight), step(Direction::North));
     }

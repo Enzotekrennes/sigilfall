@@ -12,6 +12,7 @@
 use crate::app::{App, State};
 use crate::cli::Cli;
 use crate::clock::ManualClock;
+use crate::key::{KeyCode, KeyEvent, KeyModifiers};
 use crate::language::Language;
 use crate::persist::ScratchFolder;
 use crate::theme::{ColorSupport, Defaults};
@@ -21,7 +22,6 @@ use clap::Parser as _;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::style::{Color, Modifier};
 use sigilfall_core::action::Action;
 use sigilfall_core::content::Content;

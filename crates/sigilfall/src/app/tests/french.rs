@@ -4,8 +4,8 @@
 
 use std::fs;
 
+use crate::key::KeyCode;
 use insta::assert_snapshot;
-use ratatui::crossterm::event::KeyCode;
 use sigilfall_core::action::Action;
 use sigilfall_core::game::{Game, PLAYER_START};
 use sigilfall_core::geometry::Direction;

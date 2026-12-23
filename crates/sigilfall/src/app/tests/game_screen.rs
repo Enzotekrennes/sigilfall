@@ -7,7 +7,7 @@
 //! and the camera on larger screens, and the terminal restored after a panic.
 
 use super::*;
-use ratatui::crossterm::event::KeyEventState;
+use ratatui::crossterm::event as reported;
 use sigilfall_core::map::FIXED_ROOM_PILLAR;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -332,12 +332,12 @@ fn walk(app: &mut App, steps: &[(KeyCode, usize)], expected: Position) {
 /// The key press as a keypad digit with Num Lock on: the character
 /// is a digit and the key state says it comes from the keypad.
 fn keypad(digit: char) -> KeyEvent {
-    KeyEvent::new_with_kind_and_state(
-        KeyCode::Char(digit),
-        KeyModifiers::NONE,
-        KeyEventKind::Press,
-        KeyEventState::KEYPAD,
-    )
+    crate::terminal::key_event(reported::KeyEvent::new_with_kind_and_state(
+        reported::KeyCode::Char(digit),
+        reported::KeyModifiers::NONE,
+        reported::KeyEventKind::Press,
+        reported::KeyEventState::KEYPAD,
+    ))
 }
 
 #[test]
@@ -827,7 +827,7 @@ fn run_panicking_child(mode: &str) -> (Option<i32>, String) {
 fn panicking_child() {
     match std::env::var(CHILD_MODE).as_deref() {
         Ok(WITH_HOOK) => {
-            crate::install_panic_hook();
+            crate::terminal::install_panic_hook();
             panic!("deliberate panic of the hook test");
         }
         Ok(WITHOUT_HOOK) => panic!("deliberate panic of the control test"),

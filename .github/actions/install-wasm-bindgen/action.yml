@@ -1,0 +1,51 @@
+# Installs wasm-bindgen (and its test runner) on the runner from its prebuilt
+# GitHub release archive, after checking the archive against a SHA-256 pinned
+# below: a replaced or tampered archive stops the job instead of running.
+#
+# Puts both programs in ~/.cargo/bin and on the PATH. Supports the only runner
+# the workflows build the web version on: Linux x86_64.
+#
+# The version must be the one of the wasm-bindgen crate in Cargo.lock;
+# site/scripts/build-web.mjs refuses any other. To move to another version,
+# run `cargo update -p wasm-bindgen --precise <version>`, change
+# WASM_BINDGEN_VERSION and take the hash from the `.sha256sum` file beside the
+# archive: https://github.com/wasm-bindgen/wasm-bindgen/releases
+name: Install wasm-bindgen
+description: Installs a pinned, checksum-verified wasm-bindgen release binary.
+
+runs:
+  using: composite
+  steps:
+    - name: Install wasm-bindgen
+      shell: bash
+      env:
+        WASM_BINDGEN_VERSION: "0.2.130"
+        SHA256_X86_64_LINUX: 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f
+      run: |
+        set -euo pipefail
+
+        if [ "$RUNNER_OS/$RUNNER_ARCH" != "Linux/X64" ]; then
+          echo "::error::No pinned wasm-bindgen archive for runner $RUNNER_OS/$RUNNER_ARCH; add its SHA-256 to .github/actions/install-wasm-bindgen/action.yml"
+          exit 1
+        fi
+
+        name="wasm-bindgen-$WASM_BINDGEN_VERSION-x86_64-unknown-linux-musl"
+        work_dir="$RUNNER_TEMP/install-wasm-bindgen"
+        mkdir -p "$work_dir"
+        curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+          --output "$work_dir/$name.tar.gz" \
+          "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$WASM_BINDGEN_VERSION/$name.tar.gz"
+
+        actual="$(sha256sum < "$work_dir/$name.tar.gz" | cut -d ' ' -f 1)"
+        if [ "$actual" != "$SHA256_X86_64_LINUX" ]; then
+          echo "::error::$name.tar.gz has SHA-256 $actual, expected $SHA256_X86_64_LINUX: refusing to install it"
+          exit 1
+        fi
+
+        bin_dir="$HOME/.cargo/bin"
+        mkdir -p "$bin_dir"
+        tar -xzf "$work_dir/$name.tar.gz" -C "$work_dir"
+        cp "$work_dir/$name/wasm-bindgen" "$work_dir/$name/wasm-bindgen-test-runner" "$bin_dir/"
+        echo "$bin_dir" >> "$GITHUB_PATH"
+
+        "$bin_dir/wasm-bindgen" --version

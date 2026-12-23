@@ -17,9 +17,9 @@ use super::save_files::launch;
 use super::*;
 use crate::app::{App, State};
 use crate::cli::Cli;
+use crate::key::{KeyCode, KeyEvent, KeyModifiers};
 use crate::persist::ScratchFolder;
 use clap::Parser as _;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use sigilfall_core::game::Game;
 use sigilfall_core::rng::Seed;
 

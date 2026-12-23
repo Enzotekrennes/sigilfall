@@ -14,16 +14,15 @@ use serde::{Deserialize, Serialize};
 
 /// A language of the game's text. Written as `English` or `French` in the
 /// options file, and as `en` or `fr` after `--lang`.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, clap::ValueEnum,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "terminal", derive(clap::ValueEnum))]
 pub enum Language {
     /// English, the default when the system speaks neither language.
     #[default]
-    #[value(name = "en")]
+    #[cfg_attr(feature = "terminal", value(name = "en"))]
     English,
     /// French.
-    #[value(name = "fr")]
+    #[cfg_attr(feature = "terminal", value(name = "fr"))]
     French,
 }
 
@@ -56,6 +55,7 @@ impl Language {
     /// Reads the system's settings (the user's preferred languages on
     /// Windows and macOS, `LC_ALL`, `LC_MESSAGES` and `LANG` on Linux); it
     /// never fails.
+    #[cfg(feature = "terminal")]
     pub fn detect() -> Self {
         sys_locale::get_locale().map_or(Self::English, |locale| Self::from_locale(&locale))
     }

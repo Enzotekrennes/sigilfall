@@ -1,0 +1,66 @@
+[package]
+name = "sigilfall-web"
+description = "Sigilfall in a web page: the interface of the terminal game, drawn in the browser."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# A page of the documentation site, not a crate to install.
+publish = false
+# No `rust-version`: beamterm, under Ratzilla, asks for Rust 1.90, and the
+# site is built with the pinned stable toolchain. The game itself keeps the
+# minimum of the workspace; on other targets than the browser this crate has
+# no dependency beyond the game's.
+
+# Kept out of the releases: nothing here is a program to download.
+[package.metadata.dist]
+dist = false
+
+[[bin]]
+name = "sigilfall-web"
+# Both hold tests of the library already; a page cannot run under libtest.
+test = false
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+sigilfall = { path = "../sigilfall", version = "0.1.0", default-features = false }
+
+[dev-dependencies]
+ratatui = { version = "0.30.2", default-features = false }
+sigilfall-core = { version = "0.1.0", path = "../sigilfall-core" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# rand draws the seeds from the random source of the browser.
+getrandom = { version = "0.4.3", features = ["wasm_js"] }
+js-sys = "0.3.81"
+# `std`: the layout cache Ratzilla asks for does not link in a page without it.
+ratatui = { version = "0.30.2", default-features = false, features = ["std"] }
+ratzilla = "0.3.1"
+sigilfall-core = { version = "0.1.0", path = "../sigilfall-core" }
+wasm-bindgen = "0.2.130"
+web-sys = { version = "0.3.81", features = [
+    "CanvasRenderingContext2d",
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "KeyboardEvent",
+    "Location",
+    "Navigator",
+    "Performance",
+    "Storage",
+    "TextMetrics",
+    "UrlSearchParams",
+    "Window",
+    "console",
+] }

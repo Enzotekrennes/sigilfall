@@ -1,0 +1,108 @@
+<!doctype html>
+<!--
+  The page Sigilfall is played in, published at /sigilfall/web/.
+
+  Everything it says is here in English and in French; style.css shows the
+  language of the root element (`lang`) and the message of its state
+  (`data-state`): loading, game, small, goodbye, failed or unsupported.
+  boot.js sets them until the game runs, then src/page.rs does.
+
+  site/scripts/build-web.mjs copies this folder beside the compiled game and
+  replaces __VERSION__ with the fingerprint of the build.
+-->
+<html lang="en" data-state="loading">
+	<head>
+		<meta charset="utf-8" />
+		<!-- Nothing is ever asked of another site: the browser refuses it. -->
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+		/>
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="dark" />
+		<meta name="theme-color" content="#0f0d15" />
+		<title>Sigilfall</title>
+		<meta
+			name="description"
+			content="Play Sigilfall in the browser: a roguelike where spells are cast by tracing sigils on the keyboard."
+		/>
+		<link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+		<link rel="stylesheet" href="style.css?v=__VERSION__" />
+		<script type="module" src="boot.js?v=__VERSION__"></script>
+	</head>
+	<body>
+		<main>
+			<div id="screen" tabindex="0" role="application" aria-label="Sigilfall"></div>
+
+			<section class="message" data-for="loading" role="status">
+				<h1>Sigilfall</h1>
+				<p lang="en">Opening the game…</p>
+				<p lang="fr">Ouverture du jeu…</p>
+				<noscript>
+					<p>This page needs JavaScript to run the game.</p>
+					<p>Cette page a besoin de JavaScript pour lancer le jeu.</p>
+				</noscript>
+			</section>
+
+			<section class="message" data-for="small" role="status">
+				<h1 lang="en">This window is too small</h1>
+				<h1 lang="fr">Cette fenêtre est trop petite</h1>
+				<p lang="en">
+					The game needs room for 80 columns and 24 rows of text. Enlarge the window or zoom out: the
+					game resumes where it was. It is played with a keyboard, so not on a phone.
+				</p>
+				<p lang="fr">
+					Il faut au jeu la place de 80 colonnes et 24 lignes de texte. Agrandissez la fenêtre ou
+					réduisez le zoom : la partie reprend où elle en était. Le jeu se joue au clavier, donc pas
+					sur un téléphone.
+				</p>
+			</section>
+
+			<section class="message" data-for="goodbye" role="status">
+				<h1 lang="en">See you in the depths</h1>
+				<h1 lang="fr">À bientôt dans les profondeurs</h1>
+				<p lang="en">You can close this tab, or press <kbd>Enter</kbd> to go back to the title.</p>
+				<p lang="fr">
+					Vous pouvez fermer cet onglet, ou appuyer sur <kbd>Entrée</kbd> pour revenir au titre.
+				</p>
+			</section>
+
+			<section class="message" data-for="failed" role="alert">
+				<h1 lang="en">The game has stopped</h1>
+				<h1 lang="fr">Le jeu s’est arrêté</h1>
+				<p lang="en">
+					Something went wrong. Reload the page to continue: the game is saved after every turn. The
+					console of the browser has the details, useful for a
+					<a href="https://github.com/Enzotekrennes/sigilfall/issues">report</a>.
+				</p>
+				<p lang="fr">
+					Une erreur est survenue. Rechargez la page pour continuer : la partie est sauvegardée à
+					chaque tour. La console du navigateur donne le détail, utile pour un
+					<a href="https://github.com/Enzotekrennes/sigilfall/issues">signalement</a>.
+				</p>
+			</section>
+
+			<section class="message" data-for="unsupported" role="alert">
+				<h1 lang="en">This browser cannot run the game</h1>
+				<h1 lang="fr">Ce navigateur ne peut pas lancer le jeu</h1>
+				<p lang="en">
+					The game needs WebAssembly, which this browser does not have or has turned off. A recent
+					version of Firefox, Chrome, Edge or Safari runs it, or
+					<a href="../install/">install the game</a> on your computer.
+				</p>
+				<p lang="fr">
+					Il faut WebAssembly au jeu, absent ou désactivé dans ce navigateur. Une version récente de
+					Firefox, Chrome, Edge ou Safari convient, ou bien
+					<a href="../fr/install/">installez le jeu</a> sur votre ordinateur.
+				</p>
+			</section>
+		</main>
+
+		<footer>
+			<a lang="en" href="../">Documentation</a>
+			<a lang="fr" href="../fr/">Documentation</a>
+			<a lang="en" href="licenses.txt">Licenses</a>
+			<a lang="fr" href="licenses.txt">Licences</a>
+		</footer>
+	</body>
+</html>
